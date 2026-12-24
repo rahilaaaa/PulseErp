@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   getNotificationPreferences,
@@ -18,12 +18,29 @@ export default function NotificationPreferencesPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const generation = useRef(0);
 
   useEffect(() => {
-    getNotificationPreferences(scope)
-      .then(setItems)
-      .catch(() => setError("Could not load your preferences."))
-      .finally(() => setLoading(false));
+    const load = async () => {
+      const request = ++generation.current;
+      setItems([]);
+      setLoading(true);
+      setSaving(false);
+      setError(null);
+      setMessage(null);
+      try {
+        const preferences = await getNotificationPreferences(scope);
+        if (request === generation.current) setItems(preferences);
+      } catch {
+        if (request === generation.current) setError("Could not load your preferences.");
+      } finally {
+        if (request === generation.current) setLoading(false);
+      }
+    };
+
+    void load();
+    if (scope === "company") window.addEventListener("company-modules-updated", load);
+    return () => window.removeEventListener("company-modules-updated", load);
   }, [scope]);
 
   const update = (eventType: string, field: "in_app" | "email", value: boolean) => {
@@ -36,6 +53,7 @@ export default function NotificationPreferencesPage() {
   };
 
   const save = async () => {
+    const request = generation.current;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -44,31 +62,41 @@ export default function NotificationPreferencesPage() {
         scope,
         items.map(({ event_type, in_app, email }) => ({ event_type, in_app, email })),
       );
+      if (request !== generation.current) return;
       setItems(saved);
       setMessage("Preferences saved.");
     } catch {
-      setError("Could not save your preferences.");
+      if (request === generation.current) {
+        setError("Could not save your preferences. Reload the page to check available notifications.");
+      }
     } finally {
-      setSaving(false);
+      if (request === generation.current) setSaving(false);
     }
   };
 
-  const groups = items.reduce<Record<string, NotificationPreference[]>>((acc, item) => {
-    (acc[item.module] ??= []).push(item);
-    return acc;
-  }, {});
+  const groups = new Map<string, { label: string; events: NotificationPreference[] }>();
+  for (const item of items) {
+    const group = groups.get(item.module) ?? {
+      label: item.module_label ?? MODULE_LABELS[item.module] ?? item.module,
+      events: [],
+    };
+    group.events.push(item);
+    groups.set(item.module, group);
+  }
 
   return (
     <section className="management-page notif-page">
       <div className="management-heading">
         <div className="page-heading">
           <h1>Notification preferences</h1>
-          <p>These choices apply in every company you belong to.</p>
+          {scope === "company" && (
+            <p>Your choices apply across companies. Available notifications depend on the modules enabled in this workspace and your permissions.</p>
+          )}
         </div>
         <button
           type="button"
           className="management-primary-button"
-          disabled={loading || saving}
+          disabled={loading || saving || !items.length}
           onClick={() => void save()}
         >
           {saving ? "Saving…" : "Save preferences"}
@@ -80,10 +108,12 @@ export default function NotificationPreferencesPage() {
 
       {loading ? (
         <p className="notif-empty">Loading…</p>
+      ) : !items.length ? (
+        !error && <p className="notif-empty">No notification preferences are available.</p>
       ) : (
-        Object.entries(groups).map(([module, events]) => (
-          <div key={module} className="notif-page-card notif-pref-group" role="region" tabIndex={0} aria-label={MODULE_LABELS[module] ?? module}>
-            <h2>{MODULE_LABELS[module] ?? module}</h2>
+        Array.from(groups, ([module, { label, events }]) => (
+          <div key={module} className="notif-page-card notif-pref-group" role="region" tabIndex={0} aria-label={label}>
+            <h2>{label}</h2>
             <table className="notif-pref-table">
               <thead>
                 <tr>
@@ -103,7 +133,7 @@ export default function NotificationPreferencesPage() {
                       <input
                         type="checkbox"
                         checked={item.in_app}
-                        disabled={item.mandatory}
+                        disabled={saving || item.mandatory}
                         title={item.mandatory ? "Always shown, because it is about you or needs attention." : undefined}
                         aria-label={`${item.label} in app`}
                         onChange={(event) => update(item.event_type, "in_app", event.target.checked)}
@@ -113,6 +143,7 @@ export default function NotificationPreferencesPage() {
                       <input
                         type="checkbox"
                         checked={item.email}
+                        disabled={saving}
                         aria-label={`${item.label} by email`}
                         onChange={(event) => update(item.event_type, "email", event.target.checked)}
                       />
