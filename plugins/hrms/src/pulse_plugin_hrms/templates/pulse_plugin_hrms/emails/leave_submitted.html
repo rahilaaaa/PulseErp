@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+  <body style="font-family: Arial, sans-serif; color: #1f2937;">
+    <p>Hello {{ recipient_name }},</p>
+    <p>
+      {% if audience == "hr" %}
+        <strong>{{ employee_name }}</strong> has submitted a leave request that needs HR approval.
+      {% else %}
+        <strong>{{ employee_name }}</strong> has applied for leave and listed you as their reporting manager.
+      {% endif %}
+    </p>
+    <table cellpadding="6" style="border-collapse: collapse;">
+      <tr><td><strong>Leave type</strong></td><td>{{ leave_type }}</td></tr>
+      <tr><td><strong>Dates</strong></td><td>{{ start_date }} to {{ end_date }} ({{ duration }} day(s))</td></tr>
+      <tr><td><strong>Reason</strong></td><td>{{ reason }}</td></tr>
+    </table>
+    <p><a href="{{ action_url }}">Review the leave request</a></p>
+    <p>Regards,<br>Pulse Team</p>
+  </body>
+</html>

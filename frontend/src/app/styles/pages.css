@@ -1,0 +1,117 @@
+@layer layout {
+  /* Entry pages and onboarding share one column and scale up for company details. */
+  .brand-mark {
+    background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius);
+    width: 32px; height: 32px; flex: none; display: grid; place-items: center; font-size: var(--text-base);
+  }
+  .brand { font-size: var(--text-base); font-weight: 600; }
+  :is(.auth-page,.company-selection-page) { min-height: 100dvh; padding: 64px 16px 32px; background: var(--background); }
+  :is(.auth-card,.verification-card,.company-selection-card) {
+    min-width: 0; width: 100%; max-width: 27rem; padding: clamp(16px, 5vw, 32px);
+    border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); box-shadow: none;
+  }
+  .company-setup-card, .company-selection-card { max-width: 36rem; }
+  .onboarding-layout, .onboarding-header { background: var(--background); }
+  .onboarding-content .auth-page { min-height: calc(100dvh - 64px); padding-block: 24px; }
+  .auth-heading, .company-selection-heading { margin: 24px 0 16px; }
+  :is(.auth-page,.company-selection-page) h1 { margin: 0 0 6px; font-size: var(--text-xl); letter-spacing: -.02em; font-weight: 600; }
+  .auth-form { gap: 8px; }
+  .auth-form > button[type="submit"] { margin-top: 12px; }
+  .auth-form label { margin-top: 10px; }
+  .auth-footer { margin: 20px 0 0; }
+  :is(.auth-form,.auth-footer,.verification-card) a:not(.verification-button) { color: var(--primary); font-weight: 500; }
+  .social-login { min-width: 0; max-width: 100%; }
+  .social-login:not(:has(iframe, form, [role="alert"])) .auth-divider { display: none; }
+  .social-login > div:empty { height: 0; }
+  .company-subscription-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+  .dashboard-empty p { margin-inline: auto; }
+  .hrms-card > p { margin-block: 0; }
+  .hrms-table-scroll td { overflow-wrap: normal; }
+  .hrms-table-scroll table:has(th:nth-child(5)) { min-width: 38rem; }
+  .hrms-toolbar label { align-content: start; }
+  .onboarding-installation-heading h1 { font-size: var(--text-base); margin: 0; }
+  .profile-trigger-details { max-width: min(25vw, 16rem); overflow-wrap: anywhere; }
+  .module-purchase-backdrop { padding: 16px; }
+  .module-purchase-dialog { width: min(32rem,100%); }
+  .module-billing-options { grid-template-columns: repeat(auto-fit, minmax(min(100%,12rem),1fr)); }
+  .company-option { background: var(--background); border: 1px solid var(--border); color: var(--foreground); }
+  .company-option:hover:enabled { background: var(--accent); border-color: var(--primary); }
+
+  /* The shell owns the page gutter. Only individual panels need a surface. */
+  #workspace-content > :is(.management-page,.modules-page,.profile-page,.company-billing-page,
+    .pa-page,.roles-page,.dashboard-page,.hrms-page,.pm-page) {
+    width: 100%; max-width: none; min-width: 0; margin: 0; padding: 0; gap: 16px;
+  }
+  #workspace-content h1 { font-size: var(--text-base); font-weight: 600; line-height: 1.5; letter-spacing: normal; margin: 0; }
+  #workspace-content h2 { font-size: var(--text-sm); font-weight: 600; letter-spacing: normal; }
+  :is(.management-heading,.modules-heading,.roles-page-header,.pa-page-heading,.pam-page-heading,
+    .profile-page-heading,.company-billing-heading,.dashboard-heading) {
+    min-height: var(--control-h); gap: 8px 16px; flex-wrap: wrap; margin: 0 0 16px;
+  }
+  :is(.dashboard-page,.pa-page) > :is(.page-heading,.pa-page-heading,.pam-page-heading,.erp-page-header) { margin-bottom: 0; }
+  :is(.page-heading,.modules-heading,.roles-page-header,.pa-page-heading,.pam-page-heading,
+    .company-billing-heading) p { font-size: var(--text-sm); margin: 4px 0 0; color: var(--muted-foreground); }
+  :is(.modules-eyebrow,.profile-eyebrow,.pa-eyebrow,.company-billing-eyebrow) {
+    font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); letter-spacing: .05em;
+  }
+  :is(.dashboard-summary-card,.dashboard-module-card,.dashboard-card,.profile-section-card,.profile-overview,
+    .management-form-card,.users-table-card,.pa-panel,.pa-stat-card,.roles-card,.module-card,
+    .company-billing-card,.pm-panel,.hrms-card) {
+    min-width: 0; border-radius: var(--radius); box-shadow: none; border-color: var(--border);
+  }
+  .dashboard-summary-grid, .dashboard-modules-grid, .pa-stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: 16px;
+  }
+  .dashboard-summary-card, .dashboard-module-card, .pa-stat-card { padding: 16px; }
+  .dashboard-summary-header { align-items: center; }
+  :is(.dashboard-summary-icon,.dashboard-module-icon,.profile-avatar,.roles-card-icon,.module-icon) {
+    background: var(--accent); color: var(--accent-foreground); border-color: transparent;
+  }
+  .dashboard-summary-card > strong, .pa-stat-card > strong, .hrms-metrics dd, .company-subscription-amount {
+    font-size: var(--text-display); font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .dashboard-module-status { background: var(--status-done); color: var(--status-done-foreground); }
+  :is(.dashboard-module-status,.pm-status,.hrms-status,.pm-scan,.billing-status,.pa-status)::before {
+    content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; flex: none;
+  }
+  .pm-detail-grid > *, .pm-calendar-layout > *, .pm-form > *, .hrms-page > *, .pm-panel > *,
+    .hrms-page fieldset, .roles-page > *, .pa-page > *, .pm-form fieldset { min-width: 0; }
+  .pm-evidence-row { display: flex; align-items: center; gap: 8px; padding-block: 6px; overflow-wrap: anywhere; }
+  .pm-evidence-row > span:first-child { flex: 1 1 12rem; }
+  .pm-submission-history, .pm-facts, .pm-panel, .pa-panel, .profile-overview { overflow-wrap: anywhere; }
+  .pm-progress span { background: var(--primary); }
+  .pm-pagination { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+  .pm-calendar-muted { opacity: 1; }
+  .pm-calendar-today .pm-calendar-date { background: var(--primary); color: var(--primary-foreground); }
+  .pm-calendar-filters input, .pm-calendar-filters select { width: 100%; }
+  .pm-calendar-filters label { display: grid; gap: 4px; }
+  .pm-task-filters { grid-template-columns: repeat(auto-fit,minmax(min(100%, 10rem),1fr)); }
+  .pm-board { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .pm-task-card { overflow-wrap: anywhere; }
+  .pm-detail-grid .pm-table-wrap { border: 0; }
+  .company-billing-table-wrap { padding: 0; }
+  .company-billing-table { min-width: 40rem; }
+  .notif-pref-group table { min-width: 25rem; }
+  .pm-calendar-layout, .pm-detail-grid, .hrms-widgets { gap: 16px; }
+  @media (width < 760px) {
+    .pm-details-dialog .pm-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container workspace (width < 1024px) {
+    .pm-calendar-layout, .pm-detail-grid { grid-template-columns: minmax(0,1fr); }
+    .pm-board { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .pm-calendar-side { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
+  }
+  @container workspace (width < 640px) {
+    :is(.pm-board,.hrms-two,.hrms-widgets,.pm-form-row,.company-details-grid,
+      .pm-task-filters,.dashboard-summary-grid,.profile-edit-grid) { grid-template-columns: minmax(0,1fr); }
+    :is(.pm-calendar-filters,.hrms-toolbar,.pa-toolbar,.pm-toolbar,.modules-toolbar,.notif-filters,.users-toolbar) {
+      width: 100%; align-items: stretch; flex-direction: column;
+    }
+    :is(.pm-calendar-filters,.pm-calendar-filters label,.pm-calendar-nav) { width: 100%; min-width: 0; }
+    .pm-panel, .pa-panel, .profile-overview { padding: 14px; }
+    .pm-facts { grid-template-columns: minmax(0,1fr); gap: 4px; }
+    .pm-facts dd { margin-bottom: 8px; }
+    .hrms-toolbar label, .hrms-toolbar .hrms-compact-field { flex: none; }
+    .pm-action-gap { margin: 0; }
+  }
+}

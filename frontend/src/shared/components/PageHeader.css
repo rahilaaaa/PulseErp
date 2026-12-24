@@ -1,0 +1,19 @@
+@layer controls {
+  .erp-page-header { min-width: 0; margin-bottom: 16px; }
+  .hrms-page > .erp-page-header { margin-bottom: 0; }
+  .erp-page-header ol {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 8px; padding: 0;
+    list-style: none; color: var(--muted-foreground); overflow-wrap: anywhere;
+  }
+  .erp-page-header li + li::before { content: "/"; margin-right: 8px; color: var(--muted-foreground); }
+  .erp-page-header [aria-current] { font-weight: 600; color: var(--foreground); }
+  .erp-page-header li a { color: var(--muted-foreground); }
+  .erp-page-header li a:hover { color: var(--foreground); text-decoration: underline; }
+  .erp-page-header-row, .erp-page-header-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0;
+  }
+  .erp-page-header-row { justify-content: space-between; column-gap: 16px; min-height: var(--control-h); }
+  .erp-page-header h1 { font-size: var(--text-base); font-weight: 600; margin: 0; }
+  .erp-page-header p { color: var(--muted-foreground); margin: 4px 0 0; }
+  .erp-page-count { margin-left: 8px; font-size: var(--text-sm); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+}

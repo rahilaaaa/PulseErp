@@ -1,0 +1,241 @@
+/*
+ * Portable design tokens extracted from the ERP (apps/web/src/index.css, lines 28-151 and 215-281).
+ * Framework-independent: plain CSS custom properties. Dark mode is a `.dark` class on <html>.
+ *
+ * Provenance: values marked [V] are copied from source. [R] = recommendation added for Pulse.
+ * Remove nothing; override per-tenant via the accent block at the bottom.
+ */
+
+/* ---------- Shared, mode-independent ---------- */
+:root {
+  /* [V] radius: one soft radius for controls and cards (index.css:31). */
+  --radius: 0.625rem;                       /* 10px */
+  --radius-sm: calc(var(--radius) * 0.5);   /* 5px  [V] */
+  --radius-md: var(--radius);               /* [V] */
+  --radius-lg: var(--radius);               /* [V] */
+  --radius-xl: var(--radius);               /* [V] */
+  --radius-2xl: var(--radius);              /* [V] */
+  --radius-pill: 9999px;                    /* [V] rounded-full on buttons, tabs, badges */
+
+  /* [V] Font stacks (index.css:8-13). Google Fonts loads Inter 400-700, IBM Plex Mono 400-600. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* [V] Type scale: xs 12 · sm 14 · base 16 · xl 20 · display 24 (index.css:14-16). */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-xl: 1.25rem;
+  --text-display: 1.5rem;
+  --text-display--line-height: 2rem;
+
+  /* [V] Density (index.css:231-252). Comfortable row height is overridden at runtime; see THEME_IMPLEMENTATION.md. */
+  --ui-row-h: 3.25rem;
+  --ui-pad-y: 0.375rem;
+  --ui-pad-x: 1rem;
+  --ui-font-size: 0.875rem;
+
+  /* [V] Sidebar / rail widths (tokenEngine.ts:205; defaults.ts:308-309). [R] keep as tokens. */
+  --sidebar-w: 15rem;                       /* 240px fallback in ModuleSidebar */
+  --sidebar-w-collapsed: 4.5rem;            /* 72px */
+  --rail-w: 14rem;                          /* 224px default */
+  --rail-w-collapsed: 4rem;                 /* 64px */
+
+  /* [V] Focus ring width is 3px at 50% opacity (button.tsx, input.tsx). [R] named token. */
+  --focus-ring-width: 3px;
+  --focus-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  --disabled-opacity: 0.5;                  /* [V] disabled:opacity-50 */
+
+  /* [V] Motion (dialog duration-200, sidebar transition-[width] duration-200, buttons transition-all). */
+  --duration-fast: 150ms;                   /* [I] Tailwind default for transition-colors/all */
+  --duration-base: 200ms;                   /* [V] */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* [I] Tailwind default easing */
+
+  /* [V] Spacing used by the shell: sidebar header padding px-3 py-3, main p-6 (md+) / px-4 (mobile). */
+  --space-shell-mobile: 1rem;
+  --space-shell-desktop: 1.5rem;
+}
+
+/* ---------- Light theme ---------- */
+:root,
+[data-theme="light"] {
+  /* Surfaces [V] index.css:33-44 */
+  --background: #f7f5f0;
+  --foreground: #161616;
+  --card: #fcfbf8;
+  --card-foreground: #161616;
+  --popover: #fcfbf8;
+  --popover-foreground: #161616;
+  --secondary: #e6e2d9;
+  --secondary-foreground: #161616;
+  --muted: #efece5;
+  --muted-foreground: #525252;
+  --accent: #e8f0ff;
+  --accent-foreground: #002d9c;
+
+  /* Brand + semantic [V] index.css:39-54 */
+  --primary: #0f62fe;
+  --primary-foreground: #ffffff;
+  --destructive: #da1e28;
+  --notif-urgent: #da1e28;
+  --notif-urgent-foreground: #ffffff;
+  --notif-urgent-muted: #fff1f1;
+  --border: #e3dfd6;
+  --input: #8d8d8d;
+  --ring: #0f62fe;
+
+  /* Charts [V] index.css:55-59 */
+  --chart-1: #0f62fe;
+  --chart-2: #007d79;
+  --chart-3: #8a3ffc;
+  --chart-4: #ff832b;
+  --chart-5: #198038;
+
+  /* Sidebar [V] index.css:60-67 */
+  --sidebar: #161616;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #0f62fe;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar-border: #393939;
+  --sidebar-ring: #0f62fe;
+
+  /* Status tones [V] index.css:69-86 */
+  --status-new: #e5efff;
+  --status-new-foreground: #0043ce;
+  --status-new-dot: #0f62fe;
+  --status-progress: #d9f5f3;
+  --status-progress-foreground: #005d5d;
+  --status-progress-dot: #009d9a;
+  --status-waiting: #fcf1d6;
+  --status-waiting-foreground: #7a4f00;
+  --status-waiting-dot: #b28600;
+  --status-overdue: #fde8e9;
+  --status-overdue-foreground: #a2191f;
+  --status-overdue-dot: #da1e28;
+  --status-done: #defbe6;
+  --status-done-foreground: #0e6027;
+  --status-done-dot: #24a148;
+  --status-neutral: #ebe7df;
+  --status-neutral-foreground: #525252;
+  --status-neutral-dot: #8d8d8d;
+
+  /* Elevation [V] index.css:92-93 */
+  --shadow-card: 0 1px 2px rgb(22 22 22 / 0.05), 0 0 0 1px rgb(22 22 22 / 0.02);
+  --shadow-raised: 0 8px 24px rgb(22 22 22 / 0.1);
+
+  /* Overlay [V] dialog.tsx / sheet.tsx: bg-black/50 */
+  --overlay: rgb(0 0 0 / 0.5);
+  color-scheme: light;
+}
+
+/* ---------- Dark theme ---------- */
+.dark,
+[data-theme="dark"] {
+  /* Surfaces [V] index.css:99-110 */
+  --background: #161616;
+  --foreground: #f4f4f4;
+  --card: #262626;
+  --card-foreground: #f4f4f4;
+  --popover: #262626;
+  --popover-foreground: #f4f4f4;
+  --secondary: #393939;
+  --secondary-foreground: #f4f4f4;
+  --muted: #262626;
+  --muted-foreground: #c6c6c6;
+  --accent: #001d6c;
+  --accent-foreground: #d0e2ff;
+
+  /* Brand + semantic [V] index.css:105-119 */
+  --primary: #4589ff;
+  --primary-foreground: #161616;
+  --destructive: #ff8389;
+  --notif-urgent: #ff8389;
+  --notif-urgent-foreground: #161616;
+  --notif-urgent-muted: #3a1214;
+  --border: #393939;
+  --input: #6f6f6f;
+  --ring: #4589ff;
+
+  /* Charts [V] index.css:120-124 */
+  --chart-1: #4589ff;
+  --chart-2: #08bdba;
+  --chart-3: #a56eff;
+  --chart-4: #ffb784;
+  --chart-5: #42be65;
+
+  /* Sidebar [V] index.css:125-132 */
+  --sidebar: #000000;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #4589ff;
+  --sidebar-primary-foreground: #161616;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar-border: #393939;
+  --sidebar-ring: #4589ff;
+
+  /* Status tones [V] index.css:133-150 */
+  --status-new: #001d6c;
+  --status-new-foreground: #a6c8ff;
+  --status-new-dot: #4589ff;
+  --status-progress: #004144;
+  --status-progress-foreground: #9ef0f0;
+  --status-progress-dot: #08bdba;
+  --status-waiting: #483700;
+  --status-waiting-foreground: #fddc69;
+  --status-waiting-dot: #f1c21b;
+  --status-overdue: #520408;
+  --status-overdue-foreground: #ffb3b8;
+  --status-overdue-dot: #ff8389;
+  --status-done: #044317;
+  --status-done-foreground: #a7f0ba;
+  --status-done-dot: #42be65;
+  --status-neutral: #393939;
+  --status-neutral-foreground: #c6c6c6;
+  --status-neutral-dot: #8d8d8d;
+
+  /* Elevation [V] index.css:97-98 */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5);
+  --overlay: rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* ---------- Accent presets ----------
+ * [V] Primary values from tokenEngine.ts:12-41. [V] Accent tints and foregrounds are computed by
+ * derivePalette() in packages/shared/src/workspace/palette.ts: accent = primary mixed to white (light, 88%)
+ * or to #161616 (dark, 75%); accent-foreground = primary mixed to black (light, 65%) or white (dark, 70%).
+ * [B] = browser-read values (blue, teal, orange in both modes; teal dark accent). Others [I], computed by the same formula.
+ * Light presets use :not(.dark) so they never apply in dark mode. */
+html:not(.dark)[data-accent="blue"]   { --primary: #0f62fe; --primary-foreground: #ffffff; --accent: #e2ecff; --accent-foreground: #052259; --ring: #0f62fe; --sidebar-primary: #0f62fe; --chart-1: #0f62fe; } /* [B] */
+html:not(.dark)[data-accent="teal"]   { --primary: #007d79; --primary-foreground: #ffffff; --accent: #e0efef; --accent-foreground: #002c2a; --ring: #007d79; --sidebar-primary: #007d79; --chart-1: #007d79; } /* [B] */
+html:not(.dark)[data-accent="violet"] { --primary: #8a3ffc; --primary-foreground: #ffffff; --accent: #f1e8ff; --accent-foreground: #301658; --ring: #8a3ffc; --sidebar-primary: #8a3ffc; --chart-1: #8a3ffc; } /* [I] */
+html:not(.dark)[data-accent="orange"] { --primary: #ff832b; --primary-foreground: #161616; --accent: #fff0e6; --accent-foreground: #592e0f; --ring: #ff832b; --sidebar-primary: #ff832b; --chart-1: #ff832b; } /* [B]; primary is 2.26:1 on background, fails UI contrast */
+html:not(.dark)[data-accent="green"]  { --primary: #198038; --primary-foreground: #ffffff; --accent: #e3f0e7; --accent-foreground: #092d14; --ring: #198038; --sidebar-primary: #198038; --chart-1: #198038; } /* [I] */
+.dark[data-accent="blue"]   { --primary: #4589ff; --primary-foreground: #161616; --accent: #223350; --accent-foreground: #c7dcff; --ring: #4589ff; --sidebar-primary: #4589ff; --chart-1: #4589ff; } /* [B] */
+.dark[data-accent="teal"]   { --primary: #08bdba; --primary-foreground: #161616; --accent: #13403f; --accent-foreground: #b5ebea; --ring: #08bdba; --sidebar-primary: #08bdba; --chart-1: #08bdba; } /* [B] */
+.dark[data-accent="violet"] { --primary: #a56eff; --primary-foreground: #161616; --accent: #3a2c50; --accent-foreground: #e4d4ff; --ring: #a56eff; --sidebar-primary: #a56eff; --chart-1: #a56eff; } /* [I] */
+.dark[data-accent="orange"] { --primary: #ffb784; --primary-foreground: #161616; --accent: #503e32; --accent-foreground: #ffe9da; --ring: #ffb784; --sidebar-primary: #ffb784; --chart-1: #ffb784; } /* [B] */
+.dark[data-accent="green"]  { --primary: #42be65; --primary-foreground: #161616; --accent: #21402a; --accent-foreground: #c6ecd1; --ring: #42be65; --sidebar-primary: #42be65; --chart-1: #42be65; } /* [I] */
+
+/* ---------- Layout dimensions [V] unless marked ---------- */
+:root {
+  --page-header-min-h: 2.75rem;   /* 44px, PageHeader min-h-11 [V; B 44px] */
+  --page-header-mb: 1rem;         /* 16px, PageHeader mb-4 [V; B] */
+  --control-h: 2.75rem;           /* 44px default button, input, select, tabs list [V; B for button, input, tabs] */
+  --control-h-sm: 2rem;           /* 32px sm button and select [V; B for pager buttons] */
+  --control-h-xs: 1.5rem;         /* 24px xs button [V] */
+  --pill-h: 1.375rem;             /* 22px status and badge pill [V source; B 22px] */
+  --card-pad-y: 1rem;             /* 16px card vertical padding [V] */
+  --card-pad-x: 1.5rem;           /* 24px card header horizontal padding [V] */
+  --dialog-max-w: 32rem;          /* 512px at sm and up [V] */
+  --sheet-max-w: 24rem;           /* 384px at sm and up [V] */
+  --dropdown-min-w: 8rem;         /* 128px [V] */
+}
+
+/* ---------- Density presets [V] index.css:238-252. The runtime engine writes these inline and overrides them:
+ *   comfortable at runtime = row 2.5rem, pad-x 0.75rem (browser-verified); compact = row 2rem, pad-x 0.5rem. */
+[data-density="compact"]     { --ui-row-h: 2rem;     --ui-pad-y: 0.25rem;  --ui-pad-x: 0.5rem; --ui-font-size: 0.8125rem; }
+[data-density="comfortable"] { --ui-row-h: 3.25rem;  --ui-pad-y: 0.375rem; --ui-pad-x: 1rem;   --ui-font-size: 0.875rem; }
+/* Note: the runtime engine writes comfortable as row 2.5rem / pad-x 0.75rem inline, which overrides the line above. [B] */

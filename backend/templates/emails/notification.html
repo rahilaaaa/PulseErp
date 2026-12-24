@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+  <body style="font-family: Arial, sans-serif; color: #1f2937;">
+    <p>Hello {{ recipient_name }},</p>
+    <p><strong>{{ title }}</strong></p>
+    {% if body %}<p>{{ body|linebreaksbr }}</p>{% endif %}
+    <p><a href="{{ action_url }}">Open in Pulse</a></p>
+    <p>Regards,<br>Pulse Team</p>
+    <p style="font-size: 12px; color: #6b7280;">
+      <a href="{{ preferences_url }}">Change which emails you get</a>
+    </p>
+  </body>
+</html>

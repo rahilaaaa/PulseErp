@@ -1,0 +1,341 @@
+@layer features {
+.pab-page {
+  gap: 24px;
+}
+
+.pab-compact-heading {
+  align-items: center;
+}
+
+.pab-section-heading {
+  margin-bottom: 12px;
+}
+
+.pab-section-heading h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.pab-overview-grid {
+  margin-bottom: 0;
+}
+
+.pab-pricing-table,
+.pab-subscription-table {
+  min-width: 860px;
+}
+
+.pab-pricing-table td,
+.pab-subscription-table td {
+  vertical-align: middle;
+}
+
+.pab-table-subtext {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pab-pricing-type {
+  display: inline-flex;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-background);
+}
+
+.pab-pricing-type label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.pab-pricing-type label.selected {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.pab-pricing-type input {
+  margin: 0;
+  accent-color: var(--color-primary-strong);
+}
+
+.pab-inline-price {
+  width: 105px;
+  min-height: 36px;
+  padding: 0 9px;
+}
+
+.pab-data-status {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.pab-data-status-paid,
+.pab-data-status-active {
+  background: var(--color-success-background);
+  color: var(--color-success);
+}
+
+.pab-data-status-pending {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.pab-data-status-failed,
+.pab-data-status-expired,
+.pab-data-status-cancelled {
+  background: var(--color-danger-background);
+  color: var(--color-danger);
+}
+
+.pab-empty-cell {
+  padding: 28px 16px !important;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.pab-pricing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pab-pricing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pab-pricing-card {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.pab-module-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pab-module-heading h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.pab-module-key {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pab-subscription-setting {
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding: 16px 0;
+}
+
+.pab-setting-label {
+  color: var(--color-text);
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pab-subscription-setting p {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  margin: 5px 0 0;
+}
+
+.pab-subscription-options {
+  display: flex;
+  gap: 10px;
+}
+
+.pab-subscription-option {
+  align-items: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  min-width: 160px;
+  padding: 10px 12px;
+}
+
+.pab-subscription-option.selected {
+  background: var(--color-input);
+  border-color: var(--color-primary);
+}
+
+.pab-subscription-option input {
+  margin-top: 2px;
+}
+
+.pab-subscription-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pab-subscription-option small {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pab-module-status {
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  background: var(--color-input);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  text-transform: capitalize;
+}
+
+.pab-status-available {
+  background: var(--status-done);
+  color: var(--status-done-foreground);
+}
+
+.pab-status-maintenance {
+  background: var(--status-waiting);
+  color: var(--status-waiting-foreground);
+}
+
+.pab-status-disabled,
+.pab-status-retired {
+  background: var(--status-overdue);
+  color: var(--destructive);
+}
+
+.pab-status-coming_soon {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.pab-current-prices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 0;
+  margin-top: 18px;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pab-current-prices > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pab-current-prices span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pab-current-prices strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.pab-free-pricing-note {
+  background: var(--color-input);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  margin-top: 16px;
+  padding: 10px 12px;
+}
+
+.pab-edit-pricing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  padding-top: 18px;
+}
+
+.pab-edit-pricing .pa-field > span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.pab-save-button {
+  min-width: 120px;
+}
+
+.pab-pricing-note {
+  padding: 17px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.pab-pricing-note strong {
+  font-size: var(--text-sm);
+}
+
+.pab-pricing-note p {
+  margin: 7px 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+
+@media (max-width: 700px) {
+  .pab-current-prices {
+    grid-template-columns: 1fr;
+  }
+
+  .pab-edit-pricing {
+    grid-template-columns: 1fr;
+  }
+
+  .pab-save-button {
+    width: 100%;
+  }
+
+  .pab-module-heading {
+    flex-direction: column;
+  }
+
+  .pab-subscription-setting {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pab-subscription-options {
+    width: 100%;
+  }
+
+  .pab-subscription-option {
+    flex: 1;
+    min-width: 0;
+  }
+}
+}

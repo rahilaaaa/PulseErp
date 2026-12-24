@@ -1,0 +1,222 @@
+@layer controls {
+  /* Shared button variants. Preserve the form owner, command and pending state. */
+  :is(.erp-button, .auth-form > button, .verification-button, .management-primary-button,
+    .management-secondary-button, .management-danger-button, .module-button, .modules-refresh-button,
+    .company-details-footer button, .profile-edit-button, .profile-save-button, .profile-cancel-button,
+    .hrms-page button, .pm-primary, .pm-secondary,
+    .company-billing-primary-action, .company-billing-secondary-action, .company-billing-state button,
+    .pa-button, .pab-save-button, .page-loading button, .module-onboarding-card > button) {
+    --button-bg: var(--card);
+    --button-ink: var(--foreground);
+    --button-edge: var(--input);
+    --button-hover: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--control-h);
+    height: auto;
+    max-width: 100%;
+    padding: 6px 18px;
+    border: 1px solid var(--button-edge);
+    border-radius: var(--radius-pill);
+    font: 500 var(--text-sm)/1.4 var(--font-sans);
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    background: var(--button-bg);
+    color: var(--button-ink);
+    transition: background-color .15s ease;
+    &:hover:not(:disabled) { background: var(--button-hover); }
+    &:active:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
+  }
+  :is(.erp-primary, .auth-form > button[type="submit"], .verification-button,
+    .management-primary-button, .module-button.primary, .company-details-footer button,
+    .profile-save-button, .hrms-page button.hrms-primary, .pm-primary, .company-billing-primary-action,
+    .company-billing-state button, .pa-button-primary, .pab-save-button, .module-onboarding-card > button) {
+    --button-bg: var(--primary);
+    --button-ink: var(--primary-foreground);
+    --button-hover: var(--primary-hover);
+    --button-edge: transparent;
+  }
+  :is(.erp-danger, .management-danger-button, .pa-button-danger) {
+    --button-bg: var(--destructive);
+    --button-ink: var(--on-danger);
+    --button-edge: transparent;
+    --button-hover: var(--destructive);
+    &:hover { text-decoration: underline; }
+  }
+  :is(td, .pm-pagination, .pa-pagination-actions, .pm-policy-actions, .pm-calendar-nav, .users-row-actions)
+    :is(button, .erp-button) { min-height: var(--control-sm); padding: 4px 12px; }
+  :is(button,input,textarea,select):disabled { cursor: not-allowed; opacity: .58; }
+  :is(button,a)[aria-disabled="true"] { cursor: not-allowed; }
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"], [type="file"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--control-h);
+    height: auto;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--input);
+    background: var(--card);
+    color: var(--foreground);
+    font: 400 var(--text-sm)/1.43 var(--font-sans);
+    box-shadow: none;
+    &:focus { border-color: var(--ring); }
+    &[aria-invalid="true"] { border-color: var(--destructive); }
+    &[readonly] { background: var(--muted); }
+    &::placeholder { color: var(--muted-foreground); opacity: 1; }
+  }
+  textarea { resize: vertical; }
+
+  /* Search field with a leading icon and an optional clear button. */
+  .erp-search { position: relative; display: inline-flex; align-items: center; width: min(300px, 100%); }
+  .erp-search > svg {
+    position: absolute; inset-inline-start: 12px; width: 16px; height: 16px;
+    color: var(--muted-foreground); pointer-events: none;
+  }
+  .erp-search > input { width: 100%; padding-inline: 36px; }
+  .erp-search > input::-webkit-search-cancel-button { appearance: none; }
+  .erp-search > button {
+    position: absolute; inset-inline-end: 6px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+    border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted-foreground); cursor: pointer;
+  }
+  .erp-search > button:hover { background: var(--accent); color: var(--accent-foreground); }
+  .erp-search > button svg { width: 14px; height: 14px; }
+  @container workspace (width < 640px) { .erp-search { width: 100%; } }
+
+  /* Toggle switch: a native checkbox with role="switch", so keyboard and forms behave as usual. */
+  .erp-switch {
+    display: inline-flex; align-items: center; gap: 10px; min-height: var(--control-h);
+    color: var(--foreground); font-size: var(--text-sm); cursor: pointer; user-select: none;
+  }
+  .erp-switch > input[type="checkbox"] {
+    appearance: none; position: relative; flex: none; width: 36px; height: 20px; min-height: 0; margin: 0;
+    border: 1px solid var(--input); border-radius: var(--radius-pill); background: var(--muted);
+    cursor: pointer; transition: background-color .15s ease, border-color .15s ease;
+  }
+  .erp-switch > input[type="checkbox"]::before {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--muted-foreground); transition: transform .15s ease, background-color .15s ease;
+  }
+  .erp-switch > input[type="checkbox"]:checked { background: var(--primary); border-color: var(--primary); }
+  .erp-switch > input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--primary-foreground); }
+  .erp-switch > input[type="checkbox"]:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  @media (forced-colors: active) {
+    .erp-switch > input[type="checkbox"] { border-color: ButtonText; }
+    .erp-switch > input[type="checkbox"]::before { background: ButtonText; }
+    .erp-switch > input[type="checkbox"]:checked { background: Highlight; }
+  }
+  input[type="file"] { max-width: 100%; overflow: hidden; }
+  input::file-selector-button {
+    background: var(--secondary); color: var(--secondary-foreground); border-radius: var(--radius-pill);
+    padding: 8px 14px; cursor: pointer; border: 0; margin-right: 10px;
+  }
+  input:is([type="checkbox"], [type="radio"]) { width: 16px; height: 16px; min-height: 0; flex: none; }
+  :is(.roles-search,.modules-search,.users-toolbar label):has(input) {
+    border-radius: var(--radius); background: var(--card); border: 1px solid var(--input); min-height: var(--control-h);
+  }
+  :is(.roles-search,.modules-search,.users-toolbar label) input:not([type="checkbox"]) {
+    border: 0; min-height: calc(var(--control-h) - 2px); padding-inline: 4px; background: transparent;
+  }
+  :is(.pm-toolbar,.pm-calendar-nav,.pa-toolbar,.notif-filters,.management-heading,.modules-heading,
+    .pm-pagination,.pa-pagination-actions,.pm-dialog-actions,.pm-form-row,.pm-add-member,
+    .pm-member-list li,.pm-evidence-row,.pm-legend,.profile-edit-actions) { flex-wrap: wrap; gap: 8px; }
+  :is(.pm-toolbar,.pm-calendar-filters,.pa-toolbar,.hrms-toolbar,.modules-toolbar) > * { min-width: 0; max-width: 100%; }
+  :is(.pm-toolbar,.pm-form,.hrms-page,.auth-form,.company-details-grid,.management-form,.pa-form-panel) label {
+    color: var(--foreground); font-size: var(--text-sm); font-weight: 500; min-width: 0;
+  }
+  .password-input-wrapper input.password-input-field { padding-right: 48px; }
+  .password-toggle { height: 40px; width: 40px; right: 2px; color: var(--muted-foreground); }
+  .password-toggle svg { width: 18px; height: 18px; }
+  :is(.error-message,.field-error,.notif-error,.pm-error) { color: var(--destructive); font-size: var(--text-sm); }
+  :is(.error-message,.pm-error,.company-billing-alert,.pa-alert-error,.hrms-error) {
+    background: var(--status-overdue); color: var(--status-overdue-foreground);
+    padding: 12px 16px; border: 1px solid transparent; border-radius: var(--radius); overflow-wrap: anywhere;
+  }
+
+  /* Native tables retain their headers, widths and feature-specific renderers. */
+  :is(.pm-table-wrap,.hrms-table-scroll,.users-table-scroll,.pa-table-wrapper,.company-billing-table-wrap,
+    .notif-pref-group,.pm-calendar-grid-wrap,.roles-permission-matrix,.pm-board) {
+    min-width: 0; max-width: 100%; overflow-x: auto;
+  }
+  table { width: 100%; border-spacing: 0; color: var(--foreground); font-variant-numeric: tabular-nums; }
+  table :is(td,th) {
+    height: var(--ui-row-h); padding: var(--ui-pad-y) var(--ui-pad-x);
+    font-size: var(--ui-font-size); line-height: 1.25rem; border-color: var(--border); vertical-align: middle;
+  }
+  table th { font-size: var(--text-xs); font-weight: 500; color: var(--muted-foreground); background: var(--muted); }
+  table td:has(button, input, select) { padding-block: 3px; }
+  table td:has(.pm-status,.hrms-status,.pa-status,.users-status,.billing-status) { padding-block: 8px; }
+  tbody tr:hover td { background-color: color-mix(in srgb, var(--accent) 55%, var(--card)); }
+  table a:hover { text-decoration: underline; }
+  :is(.pm-tabs,.roles-tabs,.users-tabs,.notif-tabs) {
+    display: flex; width: fit-content; max-width: 100%; overflow-x: auto; align-items: center;
+    flex-wrap: nowrap; background: var(--muted); border: 0; border-radius: var(--radius-pill);
+    min-height: var(--control-h); padding: 3px; gap: 2px;
+  }
+  :is(.pm-tabs,.roles-tabs,.users-tabs,.notif-tabs) button {
+    background: transparent; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500;
+    border: 0; border-radius: var(--radius-pill); padding: 7px 14px; margin: 0; min-height: 38px;
+    white-space: nowrap; flex: none;
+    &:hover { color: var(--foreground); }
+    &:is(.active, .pm-tab-active, [aria-selected="true"], [aria-pressed="true"]) {
+      color: var(--foreground); background: var(--background); font-weight: 600;
+    }
+  }
+  :is(.pm-status,.hrms-status,.pm-scan,.pa-status,.pam-status,.pab-data-status,.billing-status,.module-status,
+    .users-status,.roles-badge,.management-badge,.dashboard-module-status,.module-lifecycle-badge) {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 22px;
+    border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500;
+    padding: 2px 10px; line-height: 18px; border: none;
+  }
+  :is(.pm-status-completed,.pm-scan-clean,.hrms-status[data-status="approved"],.hrms-status[data-status="active"]) {
+    color: var(--status-done-foreground); background: var(--status-done);
+  }
+  :is(.pm-status-in_progress,.hrms-status[data-status="present"]) { color: var(--status-progress-foreground); background: var(--status-progress); }
+  :is(.pm-status-in_review,.pm-scan-pending,.hrms-status[data-status="pending"]) { color: var(--status-waiting-foreground); background: var(--status-waiting); }
+  :is(.pm-scan-failed,.pm-scan-infected,.hrms-status[data-status="rejected"]) { color: var(--status-overdue-foreground); background: var(--status-overdue); }
+  .module-filter-button, .pam-status-filter { border-radius: var(--radius-pill); min-height: var(--control-sm); }
+  .notif-badge { background: var(--notif-urgent); color: var(--notif-urgent-foreground); font-size: var(--text-xs); min-width: 20px; height: 20px; line-height: 16px; }
+  :is(.notif-panel,.profile-menu) { background: var(--popover); box-shadow: var(--shadow-raised); border: 1px solid var(--border); }
+  :is(.profile-menu-item,.notif-item-main):hover { background: var(--accent); color: var(--accent-foreground); }
+  .notif-panel { max-height: calc(100dvh - 84px); overflow: auto; }
+  :is(.hrms-empty,.pm-empty,.modules-empty-state,.dashboard-empty,.management-empty-state,.pa-empty,.pam-empty-catalog) {
+    text-align: center; padding: 32px 16px; border: 1px dashed var(--border); border-radius: var(--radius);
+    color: var(--muted-foreground); background: transparent;
+  }
+  .erp-skeleton { display: block; background: var(--secondary); height: 1.5rem; border-radius: var(--radius); animation: loading-pulse 1.5s ease-in-out infinite alternate; }
+  @keyframes loading-pulse { to { opacity: .45; } }
+  .spinner, .module-installing-spinner { border-color: var(--border); border-top-color: var(--primary); }
+  :is(.erp-form-dialog, .hrms-page .erp-form-dialog, .module-purchase-dialog) {
+    width: min(32rem, calc(100% - 32px)); max-width: 100%; max-height: calc(100dvh - 32px);
+    margin: auto; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius);
+    overflow-y: auto; background: var(--background); color: var(--foreground); box-shadow: var(--shadow-raised);
+  }
+  .erp-form-dialog.pm-details-dialog { width: min(900px, calc(100% - 32px)); }
+  /* Task workspace dialogs: standard, wide work editor, and right-side drawer. */
+  .erp-form-dialog.tw-dialog { width: min(36rem, calc(100% - 32px)); }
+  .erp-form-dialog.tw-wide { width: min(52rem, calc(100% - 32px)); }
+  .erp-form-dialog.tw-drawer {
+    width: min(32rem, 100%); height: 100dvh; max-height: 100dvh; margin: 0; margin-inline-start: auto;
+    border-radius: 0; border-block: 0; border-inline-end: 0;
+  }
+  .erp-form-dialog.tw-dialog .tw-footer {
+    position: sticky; bottom: -20px; z-index: 1; margin: 20px -20px -20px; padding: 12px 20px;
+    border-top: 1px solid var(--border); background: var(--background);
+  }
+  @media (width < 640px) {
+    .erp-form-dialog.tw-dialog { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  }
+  .erp-form-dialog::backdrop { background: var(--overlay); }
+  .erp-form-dialog h2 { font-size: var(--text-base); margin: 0 0 12px; }
+  .erp-form-dialog p { color: var(--muted-foreground); }
+  .erp-form-dialog footer { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  @media (width < 768px) {
+    :is(input:not([type="radio"], [type="checkbox"]), textarea, select) { font-size: var(--text-base); }
+  }
+  @media (pointer: coarse) {
+    td button, .pm-pagination button { min-height: var(--control-h); }
+  }
+}
+:is(.pm-tabs,.roles-tabs,.users-tabs,.notif-tabs,[role="region"]) :focus-visible { outline-offset: -3px; }

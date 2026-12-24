@@ -1,0 +1,32 @@
+# Environment variables
+.env
+.env.*
+
+# Keep example environment files
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Django
+staticfiles/
+media/
+db.sqlite3
+/private_uploads/
+/private_backups/
+/backend/config/settings_pm_acceptance.py
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

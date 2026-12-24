@@ -1,0 +1,12 @@
+Hello {{ recipient_name }},
+
+{% if audience == "hr" %}{{ employee_name }} has submitted a leave request that needs HR approval.{% else %}{{ employee_name }} has applied for leave and listed you as their reporting manager.{% endif %}
+
+Leave type: {{ leave_type }}
+Dates: {{ start_date }} to {{ end_date }} ({{ duration }} day(s))
+Reason: {{ reason }}
+
+Review it here: {{ action_url }}
+
+Regards,
+Pulse Team

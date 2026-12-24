@@ -1,0 +1,9 @@
+Hi {{ recipient_name }},
+
+{{ title }}
+{% if body %}
+{{ body }}
+{% endif %}
+Open in Pulse: {{ action_url }}
+
+Change which emails you get: {{ preferences_url }}

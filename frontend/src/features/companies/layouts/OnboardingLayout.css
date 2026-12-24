@@ -1,0 +1,47 @@
+@layer features {
+.onboarding-layout {
+  min-height: 100vh;
+  background: var(--card);
+}
+
+.onboarding-header {
+  min-height: 64px;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.onboarding-brand {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.onboarding-signout {
+  border: none;
+  padding: 6px 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.onboarding-signout:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.onboarding-signout:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.onboarding-content {
+  width: 100%;
+  min-height: calc(100vh - 64px);
+}
+}

@@ -1,0 +1,47 @@
+@layer features {
+.company-billing-page { min-height: 100%; padding: 28px 32px 44px; background: var(--color-background); }
+.company-billing-heading { margin-bottom: 28px; }
+.company-billing-heading h1 { margin: 0; color: var(--color-text); font-size: var(--text-display); letter-spacing: -0.02em; }
+.company-billing-heading p, .company-billing-section-heading p { margin: 7px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.company-billing-section { margin-top: 28px; }
+.company-billing-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.company-billing-section-heading h2 { margin: 0; color: var(--color-text); font-size: var(--text-base); }
+.company-billing-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: none; }
+.company-subscription-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.company-subscription-card { padding: 20px; }
+.company-subscription-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.company-billing-eyebrow { margin: 0 0 6px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.company-subscription-card h3 { margin: 0; color: var(--color-text); font-size: var(--text-base); }
+.company-subscription-amount { margin: 24px 0 18px; color: var(--color-primary-strong); font-size: var(--text-display); font-weight: 700; }
+.company-subscription-amount span { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+.company-subscription-details { display: grid; gap: 12px; margin: 0; }
+.company-subscription-details div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.company-subscription-details dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+.company-subscription-details dd { margin: 0; color: var(--color-text); font-size: var(--text-sm); font-weight: 600; text-align: right; }
+.billing-status { display: inline-flex; align-items: center; border-radius: var(--radius-pill); padding: 4px 9px; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; text-transform: capitalize; white-space: nowrap; }
+.billing-status-active, .billing-status-paid { background: var(--status-done); color: var(--status-done-foreground); }
+.billing-status-pending { background: var(--status-waiting); color: var(--status-waiting-foreground); }
+.billing-status-expired, .billing-status-failed { background: var(--status-waiting); color: var(--status-waiting-foreground); }
+.billing-status-cancelled, .billing-status-refunded, .billing-status-not_applicable { background: var(--muted); color: var(--muted-foreground); }
+.company-subscription-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.company-billing-primary-action, .company-billing-secondary-action, .company-billing-state button { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; border: 1px solid var(--color-primary); border-radius: var(--radius); padding: 7px 12px; font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: none; cursor: pointer; }
+.company-billing-primary-action { background: var(--color-primary); color: var(--primary-foreground); }
+.company-billing-primary-action:hover { background: var(--color-primary-hover); }
+.company-billing-secondary-action { border-color: var(--color-border-strong); background: var(--color-surface); color: var(--color-text); }
+.company-billing-secondary-action:hover { background: var(--background); }
+.company-billing-secondary-action:disabled { cursor: wait; opacity: 0.65; }
+.company-billing-alert { margin-bottom: 16px; border: 1px solid var(--status-waiting); border-radius: var(--radius); background: var(--status-waiting); color: var(--status-waiting-foreground); padding: 11px 14px; font-size: var(--text-sm); }
+.company-billing-state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px; }
+.company-billing-state h2, .company-billing-state p { margin: 0; }
+.company-billing-state h2 { color: var(--color-text); font-size: var(--text-base); }
+.company-billing-state p { color: var(--color-text-muted); font-size: var(--text-sm); }
+.company-billing-state button { margin-top: 6px; background: var(--color-primary); color: var(--primary-foreground); }
+.company-billing-table-wrap { overflow-x: auto; padding: 0; }
+.company-billing-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: var(--text-sm); }
+.company-billing-table th, .company-billing-table td { border-bottom: 1px solid var(--color-border); padding: 14px 16px; text-align: left; white-space: nowrap; }
+.company-billing-table tr:last-child td { border-bottom: 0; }
+.company-billing-table th { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.company-billing-table td { color: var(--color-text); }
+.company-payment-reference { color: var(--color-text-muted) !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--text-xs); }
+@media (max-width: 700px) { .company-billing-page { padding: 22px 16px 32px; } .company-billing-heading h1 { font-size: var(--text-display); } .company-billing-section-heading { align-items: flex-start; flex-direction: column; } .company-subscription-card-header { flex-direction: column; } }
+}

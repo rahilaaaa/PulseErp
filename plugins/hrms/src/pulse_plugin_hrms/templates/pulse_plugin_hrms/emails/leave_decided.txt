@@ -1,0 +1,12 @@
+Hello {{ recipient_name }},
+
+{% if audience == "employee" %}Your leave request has been {{ outcome }}.{% else %}The leave request for {{ employee_name }} has been {{ outcome }}.{% endif %}
+
+Leave type: {{ leave_type }}
+Dates: {{ start_date }} to {{ end_date }} ({{ duration }} day(s))
+{% if decision_comment %}Comment: {{ decision_comment }}
+{% endif %}
+View details: {{ action_url }}
+
+Regards,
+Pulse Team

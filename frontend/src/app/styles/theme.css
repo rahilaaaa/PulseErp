@@ -1,0 +1,197 @@
+/* Pulse appearance. See docs/design-system for reference provenance. */
+:root {
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-pill: 9999px;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-xl: 1.25rem;
+  --text-display: 1.5rem;
+  --text-display--line-height: 2rem;
+
+  --sidebar-w: 15rem;
+  --sidebar-compact: 4rem;
+  --page-padding: 1.5rem;
+  --control-h: 2.75rem;
+  --control-sm: 2rem;
+  --ui-row-h: 2.5rem;
+  --ui-pad-x: .75rem;
+  --ui-pad-y: .5625rem;
+  --ui-font-size: var(--text-sm);
+  --radius-full: var(--radius-pill);
+  --font-family: var(--font-sans);
+
+  /* Existing feature names. The legacy primary is a tinted selection. */
+  --color-background: var(--background);
+  --color-surface: var(--card);
+  --color-text: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
+  --color-text-muted: var(--muted-foreground);
+  --color-input: var(--card);
+  --color-focus: var(--ring);
+  --color-border: var(--border);
+  --color-border-strong: var(--input);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--secondary);
+  --color-primary-soft: var(--accent);
+  --color-primary-strong: var(--accent-foreground);
+  --color-primary-muted: var(--muted-foreground);
+  --color-danger: var(--destructive);
+  --color-danger-background: var(--status-overdue);
+  --color-danger-border: var(--destructive);
+  --color-success: var(--status-done-foreground);
+  --color-success-background: var(--status-done);
+  --pa-primary: var(--accent);
+  --pa-primary-hover: var(--secondary);
+  --pa-primary-soft: var(--accent);
+  --pa-primary-text: var(--accent-foreground);
+  --pa-border: var(--border);
+  --pa-surface: var(--card);
+  --pa-page: var(--background);
+  --pa-text: var(--foreground);
+  --pa-text-muted: var(--muted-foreground);
+
+  --background: #161616;
+  --foreground: #f4f4f4;
+  --card: #262626;
+  --card-foreground: #f4f4f4;
+  --popover: #262626;
+  --popover-foreground: #f4f4f4;
+  --secondary: #393939;
+  --secondary-foreground: #f4f4f4;
+  --muted: #262626;
+  --muted-foreground: #c6c6c6;
+  --accent: #223350;
+  --accent-foreground: #c7dcff;
+  --primary: #4589ff;
+  --primary-foreground: #161616;
+  --destructive: #ff8389;
+  --notif-urgent: #ff8389;
+  --notif-urgent-foreground: #161616;
+  --notif-urgent-muted: #3a1214;
+  --border: #393939;
+  --input: #6f6f6f;
+  --ring: #4589ff;
+  --chart-1: #4589ff;
+  --chart-2: #08bdba;
+  --chart-3: #a56eff;
+  --chart-4: #ffb784;
+  --chart-5: #42be65;
+  --sidebar: #000000;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #4589ff;
+  --sidebar-primary-foreground: #161616;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar-border: #393939;
+  --sidebar-ring: #4589ff;
+  --status-new: #001d6c;
+  --status-new-foreground: #a6c8ff;
+  --status-new-dot: #4589ff;
+  --status-progress: #004144;
+  --status-progress-foreground: #9ef0f0;
+  --status-progress-dot: #08bdba;
+  --status-waiting: #483700;
+  --status-waiting-foreground: #fddc69;
+  --status-waiting-dot: #f1c21b;
+  --status-overdue: #520408;
+  --status-overdue-foreground: #ffb3b8;
+  --status-overdue-dot: #ff8389;
+  --status-done: #044317;
+  --status-done-foreground: #a7f0ba;
+  --status-done-dot: #42be65;
+  --status-neutral: #393939;
+  --status-neutral-foreground: #c6c6c6;
+  --status-neutral-dot: #8d8d8d;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5);
+  --overlay: rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+  --on-danger: #161616;
+  --primary-hover: #619bff;
+}
+
+:root[data-theme="light"] {
+  --background: #f7f5f0;
+  --foreground: #161616;
+  --card: #fcfbf8;
+  --card-foreground: #161616;
+  --popover: #fcfbf8;
+  --popover-foreground: #161616;
+  --secondary: #e6e2d9;
+  --secondary-foreground: #161616;
+  --muted: #efece5;
+  --muted-foreground: #525252;
+  --accent: #e2ecff;
+  --accent-foreground: #052259;
+  --primary: #0f62fe;
+  --primary-foreground: #ffffff;
+  --destructive: #da1e28;
+  --notif-urgent: #da1e28;
+  --notif-urgent-foreground: #ffffff;
+  --notif-urgent-muted: #fff1f1;
+  --border: #e3dfd6;
+  --input: #8d8d8d;
+  --ring: #0f62fe;
+  --chart-1: #0f62fe;
+  --chart-2: #007d79;
+  --chart-3: #8a3ffc;
+  --chart-4: #ff832b;
+  --chart-5: #198038;
+  --sidebar: #161616;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #0f62fe;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar-border: #393939;
+  --sidebar-ring: #0f62fe;
+  --status-new: #e5efff;
+  --status-new-foreground: #0043ce;
+  --status-new-dot: #0f62fe;
+  --status-progress: #d9f5f3;
+  --status-progress-foreground: #005d5d;
+  --status-progress-dot: #009d9a;
+  --status-waiting: #fcf1d6;
+  --status-waiting-foreground: #7a4f00;
+  --status-waiting-dot: #b28600;
+  --status-overdue: #fde8e9;
+  --status-overdue-foreground: #a2191f;
+  --status-overdue-dot: #da1e28;
+  --status-done: #defbe6;
+  --status-done-foreground: #0e6027;
+  --status-done-dot: #24a148;
+  --status-neutral: #ebe7df;
+  --status-neutral-foreground: #525252;
+  --status-neutral-dot: #8d8d8d;
+  --shadow-card: 0 1px 2px rgb(22 22 22 / 0.05), 0 0 0 1px rgb(22 22 22 / 0.02);
+  --shadow-raised: 0 8px 24px rgb(22 22 22 / 0.1);
+  --overlay: rgb(0 0 0 / 0.5);
+  color-scheme: light;
+  --on-danger: #ffffff;
+  --primary-hover: #0043ce;
+}
+
+:root[data-density="compact"] {
+  --ui-row-h: 2rem;
+  --ui-pad-x: .5rem;
+  --ui-pad-y: .25rem;
+  --ui-font-size: .8125rem;
+}
+
+:root[data-density="spacious"] {
+  --ui-row-h: 3rem;
+  --ui-pad-x: 1rem;
+  --ui-pad-y: .75rem;
+}
+
+@media (width < 768px) {
+  :root { --page-padding: 1rem; }
+}
