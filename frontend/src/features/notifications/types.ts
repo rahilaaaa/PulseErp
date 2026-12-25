@@ -24,6 +24,7 @@ export interface NotificationPreference {
   label: string;
   description: string;
   module: string;
+  module_label?: string;
   mandatory: boolean;
   in_app: boolean;
   email: boolean;

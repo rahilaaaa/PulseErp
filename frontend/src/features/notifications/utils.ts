@@ -3,6 +3,7 @@ import type { NotificationScope } from "./types";
 export const MODULE_LABELS: Record<string, string> = {
   core: "Workspace",
   hrms: "HRMS",
+  project_management: "Project Management",
   billing: "Billing",
   platform: "Platform",
 };
