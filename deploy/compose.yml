@@ -1,0 +1,94 @@
+# Pulse ERP. Copy .env.example to .env and fill it in first. See README.md.
+name: pulse
+
+x-backend: &backend
+  image: ghcr.io/rahilaaaa/pulse-backend:${PULSE_VERSION:?Set PULSE_VERSION in .env}
+  restart: unless-stopped
+  init: true
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "false"
+    DB_HOST: db
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CHANNEL_REDIS_URL: redis://redis:6379/1
+    CELERY_TASK_ALWAYS_EAGER: "false"
+    PULSE_PM_PRIVATE_STORAGE_ROOT: /data/evidence
+  volumes:
+    - evidence:/data/evidence
+
+services:
+  web:
+    image: ghcr.io/rahilaaaa/pulse-web:${PULSE_VERSION:?Set PULSE_VERSION in .env}
+    restart: unless-stopped
+    ports:
+      - "${PULSE_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 2s
+
+  # Applies migrations and checks the database before it starts serving.
+  # Run only one backend container, so migrations never run twice at once.
+  backend:
+    <<: *backend
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 30s
+      start_period: 10m
+      start_interval: 3s
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    depends_on: &after-backend
+      backend:
+        condition: service_healthy
+
+  # Scheduler. Run exactly one, or scheduled jobs are sent more than once.
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    depends_on: *after-backend
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18 uses this path, not /var/lib/postgresql/data.
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Checks over TCP: the temporary server used on first start is socket-only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      start_period: 60s
+      start_interval: 2s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+
+volumes:
+  db:
+  evidence:
+  redis:
