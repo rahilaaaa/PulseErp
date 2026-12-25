@@ -290,7 +290,7 @@
   color: var(--color-text);
   text-align: left;
 }
-.roles-category-title { flex: 1; font-size: var(--text-xs); font-weight: 620; }
+.roles-category-title { flex: 1; margin: 0; font-size: var(--text-sm); font-weight: 650; }
 .roles-category-count { color: var(--color-text-secondary); font-size: var(--text-xs); }
 .roles-matrix-scroll { max-width: 100%; overflow: auto; }
 .roles-matrix-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }

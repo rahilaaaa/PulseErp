@@ -18,6 +18,7 @@ import {
 import { getCompanyMembers, updateCompanyMember } from "../../members/api/memberships";
 import { usePermissions } from "../PermissionContext";
 import { roleEditControls } from "../roleEditRules";
+import { getPermissionSections } from "../permissionSections";
 import type { CompanyRole, Permission } from "../types";
 import type { CompanyMember } from "../../members/types/memberships";
 
@@ -50,12 +51,6 @@ function getErrorMessage(error: unknown): string {
     : "Something went wrong. Please try again.";
 }
 
-function formatCategory(key: string): string {
-  return key
-    .split(/[_-]/g)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 const preferredActionOrder = ["view", "create", "update", "delete", "approve", "assign", "manage"];
 const preferredScopeOrder = ["none", "own", "team", "project", "assigned", "company", "legacy"];
@@ -95,6 +90,47 @@ function getPermissionMatrix(
     actions: actionKeys.map((key) => ({ key, label: actions.get(key)!.label })),
     resources: [...resources.entries()].map(([key, value]) => ({ key, ...value })),
   };
+}
+
+function PermissionMatrix({ items, groupKey, label, selectedPermissionIds, disabled, onToggle }: {
+  items: Permission[];
+  groupKey: string;
+  label: string;
+  selectedPermissionIds: number[];
+  disabled: boolean;
+  onToggle: (id: number) => void;
+}) {
+  const matrix = useMemo(() => getPermissionMatrix(items, groupKey), [items, groupKey]);
+  return (
+    <div className="roles-matrix-scroll" role="region" aria-label={label + " permission matrix"} tabIndex={0}>
+      <table className="roles-permission-matrix">
+        <thead><tr>
+          <th scope="col" className="roles-matrix-resource">Resource</th>
+          {matrix.actions.map((action) => <th scope="col" key={action.key}>{action.label}</th>)}
+        </tr></thead>
+        <tbody>{matrix.resources.map((resource) => (
+          <tr key={resource.key}>
+            <th scope="row" className="roles-matrix-resource">{resource.label}</th>
+            {matrix.actions.map((action) => {
+              const cellPermissions = resource.permissions.get(action.key);
+              return cellPermissions ? (
+                <td key={action.key}>
+                  {cellPermissions.map((permission) => <label key={permission.id} className="roles-matrix-option" title={[permission.description || permission.name, permission.presentation.scope_note].filter(Boolean).join(" ")}>
+                    <input type="checkbox"
+                      checked={selectedPermissionIds.includes(permission.id)}
+                      disabled={disabled}
+                      onChange={() => onToggle(permission.id)}
+                      aria-label={permission.name + " (" + permission.codename + ")"} />
+                    {cellPermissions.length > 1 && <span>{permission.name}</span>}
+                  </label>)}
+                </td>
+              ) : <td key={action.key} className="roles-matrix-unsupported" aria-label="Not available">—</td>;
+            })}
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
 }
 
 function memberName(member: CompanyMember): string {
@@ -205,42 +241,10 @@ export default function RolesPage() {
     setActiveTab("permissions");
   }, [selectedRole]);
 
-  const groupedPermissions = useMemo(() => {
-    const groups = new Map<string, { label: string; items: Permission[] }>();
-
-    for (const permission of permissions) {
-      const key = permission.category || permission.module_key || "other";
-      const group = groups.get(key) ?? {
-        label: permission.category_label || formatCategory(key),
-        items: [],
-      };
-      group.items.push(permission);
-      groups.set(key, group);
-    }
-
-    return [...groups.entries()].map(([key, value]) => ({ key, ...value }));
-  }, [permissions]);
-
-  const filteredGroups = useMemo(() => {
-    const query = permissionSearch.trim().toLowerCase();
-    if (!query) return groupedPermissions;
-
-    return groupedPermissions
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((permission) =>
-          [
-            permission.name,
-            permission.description,
-            permission.codename,
-            permission.module_key,
-          ]
-            .filter(Boolean)
-            .some((value) => value.toLowerCase().includes(query)),
-        ),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [groupedPermissions, permissionSearch]);
+  const permissionSections = useMemo(
+    () => getPermissionSections(permissions, permissionSearch),
+    [permissions, permissionSearch],
+  );
 
   const assignedMembers = useMemo(() => {
     if (!selectedRole) return [];
@@ -729,47 +733,27 @@ export default function RolesPage() {
                     <div className="roles-inline-notice">This role also holds permissions from unavailable modules. Saving edits to the visible permissions preserves those grants.</div>
                   )}
 
-                  {filteredGroups.length === 0 ? (
+                  {permissionSections.length === 0 ? (
                     <div className="roles-empty-state"><p>No permissions match your search.</p></div>
                   ) : (
                     <div className="roles-permission-groups">
-                      {filteredGroups.map((group) => {
-                        const selectedCount = group.items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
-                        const matrix = getPermissionMatrix(group.items, group.key);
+                      {permissionSections.map((section) => {
+                        const items = section.items;
+                        const selectedCount = items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
                         return (
-                          <section className="roles-permission-category" key={group.key}>
+                          <section className="roles-permission-category" key={section.key} aria-label={section.label}>
                             <div className="roles-category-header">
-                              <span className="roles-category-title">{group.label}</span>
-                              <span className="roles-category-count">{selectedCount} / {group.items.length}</span>
+                              <h4 className="roles-category-title">{section.label}</h4>
+                              <span className="roles-category-count">{selectedCount} / {items.length}</span>
                             </div>
-                            <div className="roles-matrix-scroll" role="region" aria-label={group.label + " permission matrix"} tabIndex={0}>
-                              <table className="roles-permission-matrix">
-                                <thead><tr>
-                                  <th scope="col" className="roles-matrix-resource">Resource</th>
-                                  {matrix.actions.map((action) => <th scope="col" key={action.key}>{action.label}</th>)}
-                                </tr></thead>
-                                <tbody>{matrix.resources.map((resource) => (
-                                  <tr key={resource.key}>
-                                    <th scope="row" className="roles-matrix-resource">{resource.label}</th>
-                                    {matrix.actions.map((action) => {
-                                      const cellPermissions = resource.permissions.get(action.key);
-                                      return cellPermissions ? (
-                                        <td key={action.key}>
-                                          {cellPermissions.map((permission) => <label key={permission.id} className="roles-matrix-option" title={[permission.description || permission.name, permission.presentation.scope_note].filter(Boolean).join(" ")}>
-                                            <input type="checkbox"
-                                              checked={selectedPermissionIds.includes(permission.id)}
-                                              disabled={!canEditPermissions || selectedRole.is_protected || saving}
-                                              onChange={() => togglePermission(permission.id)}
-                                              aria-label={permission.name + " (" + permission.codename + ")"} />
-                                            {cellPermissions.length > 1 && <span>{permission.name}</span>}
-                                          </label>)}
-                                        </td>
-                                      ) : <td key={action.key} className="roles-matrix-unsupported" aria-label="Not available">—</td>;
-                                    })}
-                                  </tr>
-                                ))}</tbody>
-                              </table>
-                            </div>
+                            <PermissionMatrix
+                              items={items}
+                              groupKey={section.key}
+                              label={section.label}
+                              selectedPermissionIds={selectedPermissionIds}
+                              disabled={!canEditPermissions || selectedRole.is_protected || saving}
+                              onToggle={togglePermission}
+                            />
                           </section>
                         );
                       })}
