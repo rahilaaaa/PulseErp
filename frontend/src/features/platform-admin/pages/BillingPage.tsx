@@ -78,22 +78,19 @@ export default function BillingPage() {
     }])));
   }, []);
 
-  const load = useCallback(async () => {
-    const [pricingResult, overviewResult] = await Promise.all([
-      getPlatformAdminModulePricing(),
-      getPlatformAdminBillingOverview(),
-    ]);
-    applyPricing(pricingResult);
-    setOverview(overviewResult);
-  }, [applyPricing]);
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.all([getPlatformAdminModulePricing(), getPlatformAdminBillingOverview()])
+      .then(([pricingResult, overviewResult]) => {
+        if (!isCurrent()) return;
+        applyPricing(pricingResult);
+        setOverview(overviewResult);
+      }), [applyPricing]);
 
   useEffect(() => {
     let active = true;
-    load().catch((loadError) => {
-      if (active) setError(getErrorMessage(loadError));
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+    void load(() => active)
+      .catch((loadError) => { if (active) setError(getErrorMessage(loadError)); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [load]);
 

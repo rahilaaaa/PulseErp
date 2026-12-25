@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
@@ -42,17 +42,22 @@ function queryFor(filters: Filters, page: number): Record<string, string> {
 export default function MyTasksPage() {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState<TaskPage>();
+  const [loadedData, setResult] = useState<TaskPage>();
   const [projects, setProjects] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const requestKey = useMemo(() => ({ filters, page, reloadKey }), [filters, page, reloadKey]);
+  const [completedRequest, setCompletedRequest] = useState<object | null>(null);
+  const loading = completedRequest !== requestKey;
+  const result = loading || loadError ? undefined : loadedData;
+  const error = loading ? "" : loadError;
+
   useEffect(() => {
+    const { filters, page } = requestKey;
     let current = true;
-    setLoading(true);
     getTasks(queryFor(filters, page))
       .then((data) => {
         if (!current) return;
@@ -61,9 +66,9 @@ export default function MyTasksPage() {
         setProjects((existing) => ({ ...existing, ...Object.fromEntries(data.results.map((task) => [task.project_id, task.project_name])) }));
       })
       .catch(() => { if (current) setError("Your tasks could not be loaded. Check your connection and try again."); })
-      .finally(() => { if (current) setLoading(false); });
+      .finally(() => { if (current) setCompletedRequest(requestKey); });
     return () => { current = false; };
-  }, [filters, page, reloadKey]);
+  }, [requestKey]);
 
   function update(next: Partial<Filters>) {
     setFilters((existing) => ({ ...existing, ...next }));

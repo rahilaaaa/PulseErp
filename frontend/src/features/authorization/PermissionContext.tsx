@@ -1,8 +1,7 @@
 
+import { PermissionContext } from "./usePermissions";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,17 +10,7 @@ import {
 } from "react";
 
 import { getCompanyContext } from "../members/api/memberships";
-import { useAuth } from "../auth/AuthContext";
-
-interface PermissionContextType {
-  permissions: string[];
-  loading: boolean;
-  error: string | null;
-  hasPermission: (permission: string) => boolean;
-  hasAnyPermission: (permissions: string[]) => boolean;
-  hasAllPermissions: (permissions: string[]) => boolean;
-  refreshPermissions: () => Promise<void>;
-}
+import { useAuth } from "../auth/useAuth";
 
 interface PermissionState {
   userId: number | null;
@@ -31,8 +20,7 @@ interface PermissionState {
   error: string | null;
 }
 
-const PermissionContext =
-  createContext<PermissionContextType | undefined>(undefined);
+const emptyPermissions: string[] = [];
 
 const initialState: PermissionState = {
   userId: null,
@@ -56,6 +44,11 @@ export function PermissionProvider({
   const activeCompanyId = activeCompany?.id ?? null;
   const activeUserId = user?.id ?? null;
   const isAuthenticated = Boolean(user);
+  const [scope, setScope] = useState({ activeUserId, activeCompanyId });
+  if (scope.activeUserId !== activeUserId || scope.activeCompanyId !== activeCompanyId) {
+    setScope({ activeUserId, activeCompanyId });
+    setState(initialState);
+  }
 
   const refreshPermissions = useCallback(async () => {
     const generation = ++requestGeneration.current;
@@ -134,18 +127,7 @@ export function PermissionProvider({
     let cancelled = false;
     const generation = ++requestGeneration.current;
 
-    if (!isAuthenticated || activeCompanyId === null) {
-      setState(initialState);
-      return;
-    }
-
-    setState({
-      userId: activeUserId,
-      companyId: activeCompanyId,
-      permissions: [],
-      loading: true,
-      error: null,
-    });
+    if (!isAuthenticated || activeCompanyId === null) return;
 
     const loadPermissions = async () => {
       try {
@@ -191,7 +173,7 @@ export function PermissionProvider({
   const permissions =
     state.companyId === activeCompanyId && state.userId === activeUserId && isAuthenticated && !state.loading && !state.error
       ? state.permissions
-      : [];
+      : emptyPermissions;
 
   const permissionSet = useMemo(
     () => new Set(permissions),
@@ -255,16 +237,4 @@ export function PermissionProvider({
       {children}
     </PermissionContext.Provider>
   );
-}
-
-export function usePermissions() {
-  const context = useContext(PermissionContext);
-
-  if (!context) {
-    throw new Error(
-      "usePermissions must be used inside PermissionProvider",
-    );
-  }
-
-  return context;
 }

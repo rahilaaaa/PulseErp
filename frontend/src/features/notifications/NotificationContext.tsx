@@ -1,7 +1,6 @@
+import { NotificationContext } from "./useNotifications";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -35,23 +34,6 @@ type ServerMessage =
   | { type: "permissions.changed" }
   | { type: "pong" };
 
-interface NotificationContextType {
-  scope: NotificationScope;
-  unreadCount: number;
-  latest: AppNotification[];
-  loading: boolean;
-  // True while the live connection is open.
-  live: boolean;
-  // Increases whenever the feed changes, so pages can reload their lists.
-  version: number;
-  refresh: () => Promise<void>;
-  markRead: (notification: AppNotification, read?: boolean) => Promise<void>;
-  markAllRead: () => Promise<void>;
-}
-
-const NotificationContext =
-  createContext<NotificationContextType | undefined>(undefined);
-
 /**
  * One feed: the active company's, or the Platform Admin feed.
  * Mount it with key={companyId} so switching company starts a fresh feed.
@@ -70,26 +52,21 @@ export function NotificationProvider({
   const [live, setLive] = useState(false);
   const newestId = useRef<number | null>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      const [count, page] = await Promise.all([
-        getUnreadCount(scope),
-        getNotifications(scope, { pageSize: LATEST_LIMIT }),
-      ]);
-      setUnreadCount(count);
-      setLatest(page.results);
-
-      const topId = page.results[0]?.id ?? null;
-      if (newestId.current !== null && topId !== newestId.current) {
-        setVersion((value) => value + 1);
-      }
-      newestId.current = topId;
-    } catch (error) {
-      console.error("Failed to load notifications:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [scope]);
+  const pendingRefresh = useRef<Promise<void> | null>(null);
+  const refresh = useCallback((isCurrent: () => boolean = () => true) =>
+    pendingRefresh.current ?? (pendingRefresh.current = Promise.all([getUnreadCount(scope), getNotifications(scope, { pageSize: LATEST_LIMIT })])
+      .then(([count, page]) => {
+        if (!isCurrent()) return;
+        setUnreadCount(count);
+        setLatest(page.results);
+        const topId = page.results[0]?.id ?? null;
+        if (newestId.current !== null && topId !== newestId.current) {
+          setVersion((value) => value + 1);
+        }
+        newestId.current = topId;
+      })
+      .catch((error: unknown) => { console.error("Failed to load notifications:", error); })
+      .finally(() => { pendingRefresh.current = null; if (isCurrent()) setLoading(false); })), [scope]);
 
   const handleMessage = useCallback((message: ServerMessage) => {
     switch (message.type) {
@@ -120,6 +97,7 @@ export function NotificationProvider({
     let pingTimer: number | undefined;
     let attempt = 0;
     let stopped = false;
+    const fallback = window.setTimeout(() => { if (!stopped) void refresh(); }, 2000);
 
     const scheduleRetry = () => {
       if (stopped) return;
@@ -133,6 +111,7 @@ export function NotificationProvider({
       try {
         ticket = await getWebSocketTicket(scope);
       } catch {
+        if (!stopped) void refresh();
         scheduleRetry();
         return;
       }
@@ -141,6 +120,7 @@ export function NotificationProvider({
       socket = new WebSocket(notificationSocketUrl(ticket));
 
       socket.onopen = () => {
+        window.clearTimeout(fallback);
         attempt = 0;
         setLive(true);
         // Catch up on anything sent while disconnected.
@@ -170,16 +150,12 @@ export function NotificationProvider({
 
     return () => {
       stopped = true;
+      window.clearTimeout(fallback);
       window.clearTimeout(retryTimer);
       window.clearInterval(pingTimer);
       socket?.close();
     };
   }, [scope, refresh, handleMessage]);
-
-  // Initial load, plus polling and focus refresh while not live.
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   useEffect(() => {
     if (live) return;
@@ -248,12 +224,4 @@ export function NotificationProvider({
       {children}
     </NotificationContext.Provider>
   );
-}
-
-export function useNotifications() {
-  const context = useContext(NotificationContext);
-  if (!context) {
-    throw new Error("useNotifications must be used inside NotificationProvider.");
-  }
-  return context;
 }

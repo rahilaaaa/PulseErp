@@ -31,21 +31,26 @@ export default function HrLeaveApprovalsPage() {
   const [loaded, setLoaded] = useState(false);
   const linkedId = useLinkedRecord("request", loaded);
 
-  const load = useCallback(async () => {
-    try {
-      const [counts, page] = await Promise.all([getLeaveApprovalSummary(), getLeaveApprovals({ status: "pending" })]);
-      setSummary(counts);
-      setPending(page.results);
-      setError("");
-    } catch (caught) {
-      setPending([]);
-      setError(messageFrom(caught, "Unable to load leave approvals."));
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.all([getLeaveApprovalSummary(), getLeaveApprovals({ status: "pending" })])
+      .then(([counts, page]) => {
+        if (!isCurrent()) return;
+        setSummary(counts);
+        setPending(page.results);
+        setError("");
+      })
+      .catch((caught: unknown) => {
+        if (!isCurrent()) return;
+        setPending([]);
+        setError(messageFrom(caught, "Unable to load leave approvals."));
+      })
+      .finally(() => { if (isCurrent()) setLoaded(true); }), []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
+  }, [load]);
 
   const decide = async (item: LeaveApprovalItem, action: "approve" | "reject") => {
     if (busyId !== null) return;

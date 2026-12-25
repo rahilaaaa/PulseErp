@@ -29,22 +29,18 @@ export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
-  const [status, setStatus] = useState<Status>("loading");
+  return <VerificationResult key={token} token={token} />;
+}
+
+function VerificationResult({ token }: { token: string | null }) {
+  const [status, setStatus] = useState<Status>(token ? "loading" : "error");
   const [message, setMessage] = useState(
-    "Verifying your email address...",
+    token ? "Verifying your email address..." : "The verification link is invalid or incomplete.",
   );
 
   useEffect(() => {
+    if (!token) return;
     let active = true;
-
-    if (!token) {
-      setStatus("error");
-      setMessage("The verification link is invalid or incomplete.");
-      return;
-    }
-
-    setStatus("loading");
-    setMessage("Verifying your email address...");
 
     getVerificationRequest(token)
       .then((response) => {

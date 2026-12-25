@@ -1,8 +1,8 @@
 
 import { Link, Navigate, Outlet } from "react-router-dom";
 
-import { useAuth } from "../../features/auth/AuthContext";
-import { usePermissions } from "../../features/authorization/PermissionContext";
+import { useAuth } from "../../features/auth/useAuth";
+import { usePermissions } from "../../features/authorization/usePermissions";
 import { accessRule, hasRequiredPermissions } from "../navigation/access";
 import type { AccessId } from "../navigation/access";
 

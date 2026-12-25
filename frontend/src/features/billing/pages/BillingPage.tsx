@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { cancelSubscription, getSubscriptions } from "../api";
 import { billingControls, billingPageMode, shouldLoadBillingHistory } from "../billingAccess";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 import type { CompanySubscription, SubscriptionPayment } from "../types";
 
 import "./BillingPage.css";
@@ -33,6 +34,13 @@ function paymentDate(payment: SubscriptionPayment): string {
 }
 
 export default function BillingPage() {
+  const { activeCompany } = useAuth();
+  const { hasPermission } = usePermissions();
+  const historyAllowed = shouldLoadBillingHistory(billingControls(hasPermission));
+  return <CompanyBilling key={JSON.stringify([activeCompany?.id, historyAllowed])} />;
+}
+
+function CompanyBilling() {
   const [subscriptions, setSubscriptions] = useState<CompanySubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,27 +52,24 @@ export default function BillingPage() {
   const controls = billingControls(hasPermission);
   const mode = billingPageMode(controls);
 
-  async function load() {
-    setLoading(true);
-    setError("");
-    try {
-      setSubscriptions(await getSubscriptions());
-    } catch {
-      setError("Billing information could not be loaded.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    getSubscriptions()
+      .then((result) => {
+        if (!isCurrent()) return;
+        setSubscriptions(result);
+        setError("");
+      })
+      .catch(() => { if (isCurrent()) setError("Billing information could not be loaded."); })
+      .finally(() => { if (isCurrent()) setLoading(false); }), []);
 
   const historyAllowed = shouldLoadBillingHistory(controls);
 
   useEffect(() => {
-    // Load only when the caller may view billing history. Without it the page renders the
-    // manage-only or no-access state, which never reads `loading`.
-    if (historyAllowed) {
-      void load();
-    }
-  }, [historyAllowed]);
+    if (!historyAllowed) return;
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
+  }, [historyAllowed, load]);
 
   async function handleCancel() {
     if (!subscriptionToCancel) return;
@@ -73,6 +78,7 @@ export default function BillingPage() {
     setActionError("");
     try {
       await cancelSubscription(subscription.id);
+      setLoading(true);
       await load();
       setSubscriptionToCancel(null);
     } catch {

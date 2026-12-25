@@ -1,47 +1,53 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../../../shared/components/PageHeader";
 import { ReviewDialog } from "../task-workspace/shared";
 import { taskReadPermissions } from "../task-workspace/access";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { downloadSubmissionFile, getApiErrorMessage, getReviewQueue, getSubmission } from "../api";
 import type { ReviewQueueItem, ReviewQueuePage, TaskSubmission } from "../types";
 import EvidenceActions from "../components/EvidenceActions";
 import "../project-management.css";
 
 export default function TaskReviewsPage() {
-  const [queue, setQueue] = useState<ReviewQueuePage>();
+  const [loadedData, setQueue] = useState<ReviewQueuePage>();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setError] = useState("");
   const [selectedItem, setSelectedItem] = useState<ReviewQueueItem>();
   const [submission, setSubmission] = useState<TaskSubmission>();
   const [reviewing, setReviewing] = useState(false);
   const { hasPermission, hasAnyPermission } = usePermissions();
   const [detailError, setDetailError] = useState("");
 
-  useEffect(() => {
-    let current = true;
-    setLoading(true);
-    setError("");
-    getReviewQueue({ page: String(page), ...(appliedSearch ? { search: appliedSearch } : {}) })
-      .then((value) => { if (current) setQueue(value); })
-      .catch((failure) => { if (current) setError(getApiErrorMessage(failure, "The review queue could not be loaded.")); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
-  }, [page, appliedSearch, refreshKey]);
+  const requestKey = useMemo(() => ({ page, appliedSearch, refreshKey }), [page, appliedSearch, refreshKey]);
+  const [completedRequest, setCompletedRequest] = useState<object | null>(null);
+  const loading = completedRequest !== requestKey;
+  const queue = loading || loadError ? undefined : loadedData;
+  const error = loading ? "" : loadError;
 
   useEffect(() => {
-    if (!selectedItem) {
-      setSubmission(undefined);
-      return;
-    }
+    const { page, appliedSearch } = requestKey;
     let current = true;
-    setDetailError("");
+    getReviewQueue({ page: String(page), ...(appliedSearch ? { search: appliedSearch } : {}) })
+      .then((value) => { if (current) { setQueue(value); setError(""); } })
+      .catch((failure) => { if (current) setError(getApiErrorMessage(failure, "The review queue could not be loaded.")); })
+      .finally(() => { if (current) setCompletedRequest(requestKey); });
+    return () => { current = false; };
+  }, [requestKey]);
+
+  const [detailItem, setDetailItem] = useState(selectedItem);
+  if (detailItem !== selectedItem) {
+    setDetailItem(selectedItem);
     setSubmission(undefined);
+    setDetailError("");
+  }
+
+  useEffect(() => {
+    if (!selectedItem) return;
+    let current = true;
     getSubmission(selectedItem.submission_id)
       .then((value) => { if (current) setSubmission(value); })
       .catch((failure) => { if (current) setDetailError(getApiErrorMessage(failure, "The submission could not be opened.")); });

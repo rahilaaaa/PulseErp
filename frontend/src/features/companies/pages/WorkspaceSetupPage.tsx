@@ -1,9 +1,9 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { completeOnboarding } from "../api";
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 
 const MIN_SETUP_DISPLAY_MS = 3000;
 
@@ -41,6 +41,7 @@ export default function WorkspaceSetupPage() {
   const navigate = useNavigate();
   const { activeCompany, refreshOnboardingStatus } = useAuth();
 
+  const completion = useRef<ReturnType<typeof completeOnboarding> | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,7 +55,8 @@ export default function WorkspaceSetupPage() {
       let completed = false;
 
       try {
-        await completeOnboarding();
+        completion.current ??= completeOnboarding();
+        await completion.current;
         completed = true;
 
         const remaining =

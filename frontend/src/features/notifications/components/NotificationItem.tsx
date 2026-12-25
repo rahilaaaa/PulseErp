@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 
-import { useNotifications } from "../NotificationContext";
+import { useNotifications } from "../useNotifications";
 import { MODULE_LABELS, timeAgo } from "../utils";
 
 import type { AppNotification } from "../types";

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "../AuthContext";
+import { useAuth } from "../useAuth";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import { useRoleTitle } from "../useRoleTitle";
 
@@ -21,7 +21,9 @@ export default function ProfileDropdown() {
     user?.email ||
     "User";
 
-  const roleName = useRoleTitle();
+
+
+  const roleName = useRoleTitle(isOpen);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {

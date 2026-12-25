@@ -3,11 +3,12 @@ import PageHeader from "../../../shared/components/PageHeader";
 import { useEffect, useState } from "react";
 
 import HrmsDashboardPage from "../../hrms/pages/HrmsDashboardPage";
-import { usePermissions } from "../../authorization/PermissionContext";
-import { getAvailableModules, getCompanyModules } from "../../modules/api";
+import { usePermissions } from "../../authorization/usePermissions";
+import { useCatalog } from "../../modules/useCatalog";
+import { getCompanyModules } from "../../modules/api";
 import { getCompanyInvitations } from "../../members/api/invitations";
 import { getCompanyMembers } from "../../members/api/memberships";
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 import { isHrmsAvailable } from "../../hrms/navigation";
 import { isProjectManagementAvailable } from "../../project-management/navigation";
 import AssignedTasksWidget from "./AssignedTasksWidget";
@@ -53,12 +54,12 @@ function CompanyDashboard() {
     "hrms.employee.view", "hrms.attendance.view", "hrms.attendance.check_in",
     "hrms.attendance.check_out", "hrms.leave.view", "hrms.holiday.view",
   ]);
-  const [hrmsAvailable, setHrmsAvailable] = useState(false);
-  const [projectManagementAvailable, setProjectManagementAvailable] = useState(false);
-  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const { modules: catalog, loading: availabilityLoading } = useCatalog();
+  const hrmsAvailable = catalog.some(isHrmsAvailable);
+  const projectManagementAvailable = catalog.some(isProjectManagementAvailable);
   const [moduleRevision, setModuleRevision] = useState(0);
   useEffect(() => {
-    const refresh = () => { setHrmsAvailable(false); setProjectManagementAvailable(false); setAvailabilityLoading(true); setModuleRevision(value => value + 1); };
+    const refresh = () => { setModuleRevision(value => value + 1); };
     window.addEventListener("company-modules-updated", refresh);
     return () => window.removeEventListener("company-modules-updated", refresh);
   }, []);
@@ -69,44 +70,34 @@ function CompanyDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [scope, setScope] = useState({ companyId: activeCompany?.id, canViewUsers, canViewModules, permissionsLoading });
+  if (scope.companyId !== activeCompany?.id || scope.canViewUsers !== canViewUsers ||
+      scope.canViewModules !== canViewModules || scope.permissionsLoading !== permissionsLoading) {
+    setScope({ companyId: activeCompany?.id, canViewUsers, canViewModules, permissionsLoading });
+    setLoading(true);
+    setError("");
+    setModules([]);
+    setMembers([]);
+    setInvitations([]);
+  }
+
   useEffect(() => {
-    let mounted = true;
     if (permissionsLoading) return;
-    setAvailabilityLoading(true);
-    void getAvailableModules().then(items => {
-      if (mounted) { setHrmsAvailable(items.some(isHrmsAvailable)); setProjectManagementAvailable(items.some(isProjectManagementAvailable)); }
-    }).catch(() => { if (mounted) { setHrmsAvailable(false); setProjectManagementAvailable(false); } })
-      .finally(() => { if (mounted) setAvailabilityLoading(false); });
-
-    async function loadDashboard() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const [moduleData, memberData, invitationData] =
-          await Promise.all([
-            canViewModules ? getCompanyModules() : Promise.resolve([]),
-            canViewUsers ? getCompanyMembers() : Promise.resolve([]),
-            canViewUsers ? getCompanyInvitations() : Promise.resolve([]),
-          ]);
-
+    let mounted = true;
+    void Promise.all([
+      canViewModules ? getCompanyModules() : Promise.resolve([]),
+      canViewUsers ? getCompanyMembers() : Promise.resolve([]),
+      canViewUsers ? getCompanyInvitations() : Promise.resolve([]),
+    ])
+      .then(([moduleData, memberData, invitationData]) => {
         if (!mounted) return;
-
+        setError("");
         setModules(moduleData);
         setMembers(memberData);
         setInvitations(invitationData);
-      } catch {
-        if (mounted) {
-          setError("Unable to load dashboard information.");
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDashboard();
+      })
+      .catch(() => { if (mounted) setError("Unable to load dashboard information."); })
+      .finally(() => { if (mounted) setLoading(false); });
 
     return () => {
       mounted = false;

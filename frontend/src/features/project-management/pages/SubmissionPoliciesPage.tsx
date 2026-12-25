@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import PageHeader from "../../../shared/components/PageHeader";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import {
   createSubmissionPolicy, deactivateSubmissionPolicy, getSubmissionPolicies,
   setCompanyDefaultSubmissionPolicy, updateSubmissionPolicy,

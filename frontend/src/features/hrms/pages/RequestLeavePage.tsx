@@ -15,7 +15,6 @@ export default function RequestLeavePage() {
 
   useEffect(() => {
     let active = true;
-    setError("");
     void Promise.all([getLeaveRequestOptions(), getLeaveReportingManagers()])
       .then(([choices, reporting]) => {
         if (!active) return;
@@ -64,6 +63,6 @@ export default function RequestLeavePage() {
         onSubmitted={() => setReloadKey((value) => value + 1)}
       />
     </>}
-    {loaded && !options && error && <div><button type="button" onClick={() => setReloadKey((value) => value + 1)}>Retry</button></div>}
+    {loaded && !options && error && <div><button type="button" onClick={() => { setError(""); setReloadKey((value) => value + 1); }}>Retry</button></div>}
   </section>;
 }

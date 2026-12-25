@@ -4,7 +4,7 @@ import type { AttendanceRecord, AttendanceSummary } from "../types";
 import { HrmsFeedback, HrmsHeader, HrmsTable, Metrics, StatusBadge } from "../components/HrmsUi";
 import FormDialog from "../../../shared/components/FormDialog";
 import type { FormEvent } from "react";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 
 export default function HrAttendancePage() {
   const { hasPermission } = usePermissions();
@@ -16,26 +16,26 @@ export default function HrAttendancePage() {
   const [success, setSuccess] = useState("");
   const latestRequest = useRef(0);
   const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
-  const load = async (selected?: string) => {
+  const load = (selected?: string) => {
     const request = ++latestRequest.current;
-    setLoading(true);
-    setError("");
-    try {
-      const [items, totals] = await Promise.all([
+    return Promise.all([
         getAttendance(selected ? { date_from: selected, date_to: selected } : undefined),
         getAttendanceSummary(selected),
-      ]);
-      if (request !== latestRequest.current) return;
-      setRecords(items.results);
-      setSummary(totals);
-    } catch (caught) {
-      if (request !== latestRequest.current) return;
-      setRecords([]);
-      setSummary(null);
-      setError(messageFrom(caught, "Unable to load company attendance."));
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
+      ])
+      .then(([items, totals]) => {
+        if (request !== latestRequest.current) return;
+        setError("");
+        setRecords(items.results);
+        setSummary(totals);
+      }).catch((caught) => {
+        if (request !== latestRequest.current) return;
+        setRecords([]);
+        setSummary(null);
+        setError(messageFrom(caught, "Unable to load company attendance."));
+      }).finally(() => {
+        if (request !== latestRequest.current) return;
+        setLoading(false);
+      });
   };
   useEffect(() => {
     void load();
@@ -57,6 +57,8 @@ export default function HrAttendancePage() {
       });
       setEditing(null);
       setSuccess("Attendance record corrected.");
+      setLoading(true);
+      setError("");
       await load(date);
     } catch (caught) {
       setFormError(messageFrom(caught, "Unable to correct attendance."));
@@ -67,7 +69,7 @@ export default function HrAttendancePage() {
 
   return <section className="hrms-page">
     <HrmsHeader title="Attendance Management" actions={<label>Date<input type="date" value={date}
-      onChange={(event) => { setDate(event.target.value); void load(event.target.value); }} /></label>} />
+      onChange={(event) => { setDate(event.target.value); setLoading(true); setError(""); void load(event.target.value); }} /></label>} />
     {error && <HrmsFeedback kind="error">{error}</HrmsFeedback>}
     {success && <HrmsFeedback kind="success">{success}</HrmsFeedback>}
     {summary && !loading && <div className="hrms-card"><Metrics items={[

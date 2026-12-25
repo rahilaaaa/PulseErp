@@ -8,7 +8,7 @@ import {
   updateCompanyProfile,
 } from "../api";
 
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import type { CompanyProfile } from "../types/company";
 
 type EditableField =
@@ -217,25 +217,27 @@ export default function CompanyDetailsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadCompany = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const result: CompanyProfile = await getCompanyProfile();
-
-      setCompany(result);
-      setForm(result);
-      setFieldErrors({});
-    } catch {
-      setError("Unable to load company details.");
-    } finally {
-      setLoading(false);
-    }
+  const loadCompany = useCallback((isCurrent: () => boolean = () => true) => {
+    return getCompanyProfile()
+      .then((result: CompanyProfile) => {
+        if (!isCurrent()) return;
+        setError("");
+        setCompany(result);
+        setForm(result);
+        setFieldErrors({});
+      }).catch(() => {
+        if (!isCurrent()) return;
+        setError("Unable to load company details.");
+      }).finally(() => {
+        if (!isCurrent()) return;
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
-    void loadCompany();
+    let active = true;
+    void loadCompany(() => active);
+    return () => { active = false; };
   }, [loadCompany]);
 
   function updateField(field: EditableField, value: string) {
@@ -350,7 +352,7 @@ export default function CompanyDetailsPage() {
           {error || "Company not found."}
         </p>
 
-        <button type="button" onClick={() => void loadCompany()}>
+        <button type="button" onClick={() => { setLoading(true); setError(""); void loadCompany(); }}>
           Retry
         </button>
       </section>

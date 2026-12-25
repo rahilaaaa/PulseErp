@@ -1,13 +1,13 @@
 
-import { useEffect, useState } from "react";
+import { CatalogProvider } from "../../features/modules/CatalogProvider";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
-import { useAuth } from "../../features/auth/AuthContext";
-import { usePermissions } from "../../features/authorization/PermissionContext";
+import { useAuth } from "../../features/auth/useAuth";
+import { usePermissions } from "../../features/authorization/usePermissions";
 import ProfileDropdown from "../../features/auth/components/ProfileDropdown";
 import NotificationBell from "../../features/notifications/components/NotificationBell";
 import { NotificationProvider } from "../../features/notifications/NotificationContext";
-import { getAvailableModules } from "../../features/modules/api";
+import { useCatalog } from "../../features/modules/useCatalog";
 import { hrmsIcon } from "../../features/hrms/navigation";
 import { projectManagementIcon } from "../../features/project-management/navigation";
 import { accessDescriptors, hasAccess } from "../navigation/access";
@@ -15,7 +15,7 @@ import type { AccessDescriptor } from "../navigation/access";
 import SidebarGroup from "./SidebarGroup";
 import WorkspaceShell, { NavIcon } from "./WorkspaceShell";
 
-import type { AvailableModule } from "../../features/modules/types";
+
 
 function formatModuleName(moduleKey: string): string {
   return moduleKey
@@ -24,6 +24,10 @@ function formatModuleName(moduleKey: string): string {
 }
 
 export default function DashboardLayout() {
+  return <CatalogProvider><WorkspaceLayout /></CatalogProvider>;
+}
+
+function WorkspaceLayout() {
   const { activeCompany, companies } = useAuth();
 
   const {
@@ -32,90 +36,19 @@ export default function DashboardLayout() {
     error: permissionsError,
   } = usePermissions();
 
-  const [modules, setModules] = useState<AvailableModule[]>([]);
-  const [modulesCompanyId, setModulesCompanyId] = useState<number | null>(null);
-  const [modulesLoading, setModulesLoading] = useState(true);
+  const { modules: catalog, loading: modulesLoading } = useCatalog();
+  const modules = catalog.filter((item) => item.installation_status === "installed" &&
+    item.is_enabled && item.can_access && item.status === "available");
   const { pathname } = useLocation();
   const canSwitch = companies.filter(item => item.status === "active" && item.company_status === "active").length > 1;
-  const availableModules = !modulesLoading && modulesCompanyId === activeCompany?.id ? modules : [];
   const rules: readonly AccessDescriptor[] = accessDescriptors;
   const visible = (placement: "main" | "hrms" | "project") =>
     rules.filter((rule) => rule.placement === placement &&
       (!permissionsError || (rule.permissions.length === 0 && !rule.module)) &&
-      hasAccess(rule, hasPermission, availableModules, Boolean(activeCompany)));
+      hasAccess(rule, hasPermission, modules, Boolean(activeCompany)));
   const personalLinks = visible("main").filter((rule) => rule.module);
   const hrmsManagement = visible("hrms");
   const projectManagement = visible("project");
-
-  useEffect(() => {
-    let active = true;
-    let requestId = 0;
-
-    async function loadEnabledModules() {
-      const currentRequestId = ++requestId;
-
-      if (!activeCompany?.id) {
-        setModules([]);
-        setModulesCompanyId(null);
-        setModulesLoading(false);
-        return;
-      }
-
-      try {
-        const result = await getAvailableModules();
-
-        if (!active || currentRequestId !== requestId) {
-          return;
-        }
-
-        setModules(
-          result.filter(
-            (module) =>
-              module.installation_status === "installed" &&
-              module.is_enabled === true &&
-              module.can_access === true &&
-              module.status === "available",
-          ),
-        );
-        setModulesCompanyId(activeCompany.id);
-      } catch (error) {
-        console.error("Failed to load enabled modules:", error);
-
-        if (active && currentRequestId === requestId) {
-          setModules([]);
-          setModulesCompanyId(activeCompany.id);
-        }
-      } finally {
-        if (active && currentRequestId === requestId) {
-          setModulesLoading(false);
-        }
-      }
-    }
-
-    setModulesLoading(true);
-    void loadEnabledModules();
-
-    // Refresh the sidebar whenever a company module changes.
-    const handleModulesUpdated = () => {
-      setModulesLoading(true);
-      setModules([]);
-      void loadEnabledModules();
-    };
-
-    window.addEventListener(
-      "company-modules-updated",
-      handleModulesUpdated,
-    );
-
-    return () => {
-      active = false;
-
-      window.removeEventListener(
-        "company-modules-updated",
-        handleModulesUpdated,
-      );
-    };
-  }, [activeCompany?.id]);
 
   return (
     // Keyed by company: switching company starts a fresh, company-only feed.
@@ -136,7 +69,7 @@ export default function DashboardLayout() {
                   <NavIcon name={rule.id} path={rule.icon} /><span>{rule.label}</span>
                 </NavLink>)}
 
-              {!modulesLoading && modulesCompanyId === activeCompany?.id && (hrmsManagement.length > 0 || projectManagement.length > 0 || modules.some((module) => !["hrms", "project_management"].includes(module.key))) && (
+              {!modulesLoading && (hrmsManagement.length > 0 || projectManagement.length > 0 || modules.some((module) => !["hrms", "project_management"].includes(module.key))) && (
                 <div className="sidebar-module-section">
                   <div className="sidebar-section-label">
                     Modules

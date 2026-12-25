@@ -10,7 +10,7 @@ import {
 import axios from "axios";
 
 import GoogleAuthSection from "../components/GoogleAuthSection";
-import { useAuth } from "../AuthContext";
+import { useAuth } from "../useAuth";
 
 import {
   acceptInvitation,
@@ -142,16 +142,16 @@ export default function LoginPage() {
   // Validate invitation and retrieve authoritative email.
   // --------------------------------------------------
 
-  useEffect(() => {
-    let active = true;
-
-    if (!invitationToken) {
-      setInvitationStatus("valid");
-      return;
-    }
-
-    setInvitationStatus("loading");
+  const [validatedToken, setValidatedToken] = useState(invitationToken);
+  if (validatedToken !== invitationToken) {
+    setValidatedToken(invitationToken);
+    setInvitationStatus(invitationToken ? "loading" : "valid");
     setError("");
+  }
+
+  useEffect(() => {
+    if (!invitationToken) return;
+    let active = true;
 
     validateInvitation(invitationToken)
       .then((response) => {

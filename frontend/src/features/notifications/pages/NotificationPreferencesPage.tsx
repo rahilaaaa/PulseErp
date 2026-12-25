@@ -4,7 +4,7 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
 } from "../api";
-import { useNotifications } from "../NotificationContext";
+import { useNotifications } from "../useNotifications";
 import { MODULE_LABELS } from "../utils";
 
 import type { NotificationPreference } from "../types";

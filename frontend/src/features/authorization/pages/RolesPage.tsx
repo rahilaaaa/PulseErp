@@ -16,7 +16,7 @@ import {
   updateCompanyRole,
 } from "../api";
 import { getCompanyMembers, updateCompanyMember } from "../../members/api/memberships";
-import { usePermissions } from "../PermissionContext";
+import { usePermissions } from "../usePermissions";
 import { roleEditControls } from "../roleEditRules";
 import { getPermissionSections } from "../permissionSections";
 import type { CompanyRole, Permission } from "../types";
@@ -184,38 +184,36 @@ export default function RolesPage() {
   const [memberToAdd, setMemberToAdd] = useState<number | null>(null);
   const [roleToDelete, setRoleToDelete] = useState<CompanyRole | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [roleData, permissionData, memberData] = await Promise.all([
+  const loadData = useCallback((isCurrent: () => boolean = () => true) => {
+    return Promise.all([
         getCompanyRoles(),
         canViewPermissions ? getAvailablePermissions() : Promise.resolve([] as Permission[]),
         canViewUsers ? getCompanyMembers() : Promise.resolve([] as CompanyMember[]),
-      ]);
-
-      setRoles(roleData);
-      setPermissions(permissionData);
-      setMembers(memberData);
-      setSelectedRoleId((current) =>
-        current && roleData.some((role) => role.id === current)
-          ? current
-          : roleData[0]?.id ?? null,
-      );
-    } catch (loadError) {
-      setError(getErrorMessage(loadError));
-    } finally {
-      setLoading(false);
-    }
+      ])
+      .then(([roleData, permissionData, memberData]) => {
+        if (!isCurrent()) return;
+        setError("");
+        setRoles(roleData);
+        setPermissions(permissionData);
+        setMembers(memberData);
+        setSelectedRoleId((current) =>
+          current && roleData.some((role) => role.id === current)
+            ? current
+            : roleData[0]?.id ?? null,
+        );
+      }).catch((loadError) => {
+        if (!isCurrent()) return;
+        setError(getErrorMessage(loadError));
+      }).finally(() => {
+        if (!isCurrent()) return;
+        setLoading(false);
+      });
   }, [canViewPermissions, canViewUsers]);
 
   useEffect(() => {
-    if (!canViewRoles) {
-      setLoading(false);
-      return;
-    }
-    void loadData();
+    let active = true;
+    if (canViewRoles) void loadData(() => active);
+    return () => { active = false; };
   }, [canViewRoles, loadData]);
 
   const selectedRole = useMemo(
@@ -225,21 +223,22 @@ export default function RolesPage() {
   const visiblePermissionIds = useMemo(() => new Set(permissions.map((permission) => permission.id)), [permissions]);
   const selectedVisibleCount = selectedPermissionIds.filter((id) => visiblePermissionIds.has(id)).length;
 
-  useEffect(() => {
+  const [draftRole, setDraftRole] = useState(selectedRole);
+  if (draftRole !== selectedRole) {
+    setDraftRole(selectedRole);
     if (!selectedRole) {
       setSelectedPermissionIds([]);
       setRoleName("");
       setRoleDescription("");
       setEditingRole(false);
-      return;
+    } else {
+      setSelectedPermissionIds(selectedRole.permissions.map((permission) => permission.id));
+      setRoleName(selectedRole.name);
+      setRoleDescription(selectedRole.description ?? "");
+      setEditingRole(false);
+      setActiveTab("permissions");
     }
-
-    setSelectedPermissionIds(selectedRole.permissions.map((permission) => permission.id));
-    setRoleName(selectedRole.name);
-    setRoleDescription(selectedRole.description ?? "");
-    setEditingRole(false);
-    setActiveTab("permissions");
-  }, [selectedRole]);
+  }
 
   const permissionSections = useMemo(
     () => getPermissionSections(permissions, permissionSearch),

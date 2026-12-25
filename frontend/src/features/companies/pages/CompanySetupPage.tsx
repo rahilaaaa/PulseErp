@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 import { createCompany } from "../api";
-import {  useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 
 type CompanyForm = {
   name: string;

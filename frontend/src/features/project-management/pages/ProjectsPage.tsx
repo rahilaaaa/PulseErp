@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { createProject, getEligibleProjectMembers, getProjects, getSubmissionPolicies } from "../api";
 import type { EligibleProjectMember, Project, ProjectPage, SubmissionPolicy } from "../types";
 import "../project-management.css";

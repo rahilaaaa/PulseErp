@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { getNotifications } from "../api";
 import NotificationItem from "../components/NotificationItem";
-import { useNotifications } from "../NotificationContext";
+import { useNotifications } from "../useNotifications";
 import { MODULE_LABELS, preferencesPath } from "../utils";
 
 import type { AppNotification } from "../types";
@@ -20,31 +20,34 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(
-    async (cursor: string | null) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const page = await getNotifications(scope, {
-          unread: unreadOnly,
-          module,
-          cursor,
-        });
+  const [query, setQuery] = useState({ scope, unreadOnly, module, version });
+  if (query.scope !== scope || query.unreadOnly !== unreadOnly || query.module !== module || query.version !== version) {
+    setQuery({ scope, unreadOnly, module, version });
+    setItems([]);
+    setNextCursor(null);
+    setLoading(true);
+    setError(null);
+  }
+
+  const latestRequest = useRef(0);
+  const load = useCallback((cursor: string | null) => {
+    const request = ++latestRequest.current;
+    const isCurrent = () => request === latestRequest.current;
+    return getNotifications(query.scope, { unread: query.unreadOnly, module: query.module, cursor })
+      .then((page) => {
+        if (!isCurrent()) return;
         setItems((current) => (cursor ? [...current, ...page.results] : page.results));
         setNextCursor(page.next ? new URL(page.next).searchParams.get("cursor") : null);
-      } catch {
-        setError("Could not load notifications.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [scope, unreadOnly, module],
-  );
+        setError(null);
+      })
+      .catch(() => { if (isCurrent()) setError("Could not load notifications."); })
+      .finally(() => { if (isCurrent()) setLoading(false); });
+  }, [query]);
 
-  // Reload from the top when filters change or the feed changes.
   useEffect(() => {
     void load(null);
-  }, [load, version]);
+    return () => { latestRequest.current += 1; };
+  }, [load]);
 
   const modules = scope === "platform" ? ["platform"] : ["core", "hrms", "billing"];
 
@@ -108,7 +111,7 @@ export default function NotificationsPage() {
         {loading && <p className="notif-empty">Loading…</p>}
 
         {nextCursor && !loading && (
-          <button type="button" className="management-secondary-button notif-more" onClick={() => void load(nextCursor)}>
+          <button type="button" className="management-secondary-button notif-more" onClick={() => { setLoading(true); setError(null); void load(nextCursor); }}>
             Load more
           </button>
         )}

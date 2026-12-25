@@ -12,7 +12,7 @@ import {
   type ValidateInvitationResponse,
 } from "../api/invitations";
 
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 
 type Status = "loading" | "ready" | "accepting" | "error";
 
@@ -31,31 +31,26 @@ function getErrorMessage(error: unknown): string {
 
 export default function AcceptInvitationPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  const { isAuthenticated, user, chooseCompany } = useAuth();
-
   const token = searchParams.get("token");
+  const { isAuthenticated, user } = useAuth();
+  return <InvitationResult key={JSON.stringify([token, isAuthenticated, user?.id, user?.email])} token={token} />;
+}
+
+function InvitationResult({ token }: { token: string | null }) {
+  const navigate = useNavigate();
+  const { isAuthenticated, user, chooseCompany } = useAuth();
   const userEmail = user?.email?.trim().toLowerCase() ?? "";
 
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<Status>(token ? "loading" : "error");
   const [invitation, setInvitation] =
     useState<ValidateInvitationResponse | null>(null);
   const [message, setMessage] = useState(
-    "Checking your invitation...",
+    token ? "Checking your invitation..." : "This invitation link is incomplete or invalid.",
   );
 
   useEffect(() => {
+    if (!token) return;
     let active = true;
-
-    if (!token) {
-      setStatus("error");
-      setMessage("This invitation link is incomplete or invalid.");
-      return;
-    }
-
-    setStatus("loading");
-    setMessage("Checking your invitation...");
 
     validateInvitation(token)
       .then((result) => {

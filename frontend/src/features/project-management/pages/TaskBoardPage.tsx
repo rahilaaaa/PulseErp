@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../../../shared/components/PageHeader";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { getTasks, startTask } from "../api";
 import type { Task, TaskPage, TaskStatus } from "../types";
 import "../project-management.css";

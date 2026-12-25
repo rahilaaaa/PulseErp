@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { checkIn, checkOut, getMyAttendance } from "../api";
 import type { AttendanceRecord } from "../types";
 import { HrmsFeedback, HrmsHeader, HrmsTable, StatusBadge } from "../components/HrmsUi";
 import { linkedRowProps, useLinkedRecord } from "../useLinkedRecord";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { attendanceButtonStates, attendanceControls } from "../attendanceAccess";
 
 function formatDuration(seconds: number | null) { if (seconds === null) return "—"; return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`; }
+
+const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
 
 export default function AttendancePage() {
   const { hasPermission } = usePermissions();
@@ -17,20 +19,33 @@ export default function AttendancePage() {
   const [success, setSuccess] = useState("");
   const [loaded, setLoaded] = useState(false);
   const linkedId = useLinkedRecord("record", loaded);
-  const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
 
-  // History is requested only with a personal read grant. Action-only users never call attendance/me/.
-  const loadHistory = async () => {
-    try { setRecords((await getMyAttendance()).results); setLoaded(true); } catch (caught) { const status = (caught as { response?: { status?: number } }).response?.status; setError(status === 404 ? "No employee record is linked to your membership. Ask HR to link you before using attendance." : messageFrom(caught, "Unable to load attendance.")); }
-  };
+  // History is requested only with a personal read grant.
+  const loadHistory = useCallback((isCurrent: () => boolean = () => true) =>
+    getMyAttendance()
+      .then(({ results }) => {
+        if (!isCurrent()) return;
+        setRecords(results);
+        setLoaded(true);
+      })
+      .catch((caught: unknown) => {
+        if (!isCurrent()) return;
+        const status = (caught as { response?: { status?: number } }).response?.status;
+        setError(status === 404
+          ? "No employee record is linked to your membership. Ask HR to link you before using attendance."
+          : messageFrom(caught, "Unable to load attendance."));
+      }), [setError]);
+  const { loadHistory: historyAllowed } = controls;
   useEffect(() => {
-    if (controls.loadHistory) void loadHistory();
-    else setLoaded(true);
-  }, []);
+    if (!historyAllowed) return;
+    let active = true;
+    void loadHistory(() => active);
+    return () => { active = false; };
+  }, [historyAllowed, loadHistory]);
 
   const open = controls.loadHistory ? records.find((item) => item.status === "incomplete") : undefined;
   const today = controls.loadHistory ? records[0] : undefined;
-  const states = attendanceButtonStates({ controls, historyLoaded: loaded, hasOpenRecord: Boolean(open), busy });
+  const states = attendanceButtonStates({ controls, historyLoaded: !historyAllowed || loaded, hasOpenRecord: Boolean(open), busy });
 
   // Each control runs its own action. The response carries only the time of that action for callers without read access.
   const action = async (kind: "in" | "out") => {

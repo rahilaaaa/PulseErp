@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import {
   getApiErrorMessage, getProjects, getReportEmployeeWorkload, getReportOverdueTasks,
   getReportProjectProgress, getReportSubmissions, getReportTaskStatus,
@@ -60,10 +60,9 @@ export default function ReportsPage() {
   const [report, setReport] = useState<ReportKey>("projects");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<Paginated<unknown> & { summary?: Record<string, unknown> }>();
+  const [loadedData, setData] = useState<Paginated<unknown> & { summary?: Record<string, unknown> }>();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setError] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -76,9 +75,14 @@ export default function ReportsPage() {
   const activeReport = available.find((item) => item.key === report) ?? available[0];
   const activeKey = activeReport?.key ?? "projects";
 
+  const [completedRequest, setCompletedRequest] = useState<{ activeKey: ReportKey; filters: Filters; page: number }>();
+  const loading = completedRequest?.activeKey !== activeKey ||
+    completedRequest.filters !== filters || completedRequest.page !== page;
+  const data = loading || loadError ? undefined : loadedData;
+  const error = loading ? "" : loadError;
+
   useEffect(() => {
     let current = true;
-    setLoading(true);
     const params = paramsFor(activeKey, filters, page);
     const request = (() => {
       switch (activeKey) {
@@ -92,7 +96,7 @@ export default function ReportsPage() {
     request
       .then((result) => { if (current) { setData(result as Paginated<unknown> & { summary?: Record<string, unknown> }); setError(""); } })
       .catch((caught) => { if (current) setError(getApiErrorMessage(caught, "This report could not be loaded. Check your access and the filters.")); })
-      .finally(() => { if (current) setLoading(false); });
+      .finally(() => { if (current) setCompletedRequest({ activeKey, filters, page }); });
     return () => { current = false; };
   }, [activeKey, filters, page]);
 

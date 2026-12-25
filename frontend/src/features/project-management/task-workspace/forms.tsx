@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { addTaskComment, getSubmissionPolicies, setTaskSubmissionPolicy } from "../api";
 import type { SubmissionPolicy } from "../types";
@@ -148,14 +148,23 @@ export function PolicyDialog({ summary, close, done }: FormProps) {
 }
 
 function LocalPreview({ file }: { file: File }) {
-  const [url, setUrl] = useState("");
+  const imageRef = useRef<HTMLImageElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   useEffect(() => {
-    const src = URL.createObjectURL(file);
-    setUrl(src);
-    return () => URL.revokeObjectURL(src);
+    const media = imageRef.current ?? videoRef.current;
+    if (!media) return;
+
+    const url = URL.createObjectURL(file);
+    media.src = url;
+    return () => {
+      media.removeAttribute("src");
+      URL.revokeObjectURL(url);
+    };
   }, [file]);
-  if (file.type.startsWith("image/")) return <img width={76} alt={file.name} src={url} />;
-  if (file.type.startsWith("video/")) return <video width={140} controls src={url} />;
+
+  if (file.type.startsWith("image/")) return <img ref={imageRef} width={76} alt={file.name} />;
+  if (file.type.startsWith("video/")) return <video ref={videoRef} width={140} controls />;
   return <small>{Math.ceil(file.size / 1024)} KB</small>;
 }
 

@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
 import FormDialog from "../../../shared/components/FormDialog";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { addProjectMember, archiveProject, changeProjectStatus, completeProject, createProjectTask, getApiErrorMessage, getEligibleProjectMembers, getProject, getProjectMembers, getProjectProgress, getProjectTasks, getSubmissionPolicies, removeProjectMember, updateProject } from "../api";
 import { formatDay } from "../format";
 import type { EligibleProjectMember, Project, ProjectMember, ProjectProgress, SubmissionPolicy, Task, TaskBrief, TaskSummary } from "../types";

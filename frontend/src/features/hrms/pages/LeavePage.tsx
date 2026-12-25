@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { cancelLeaveRequest, getLeaveReportingManagers, getLeaveRequests, getLeaveTypes, getMyEmployee, getMyLeaveBalances } from "../api";
 import type { LeaveBalance, LeaveReportingManager, LeaveRequest, LeaveType } from "../types";
 import { HrmsFeedback, HrmsHeader, HrmsTable, StatusBadge } from "../components/HrmsUi";
 import LeaveRequestForm from "../components/LeaveRequestForm";
 import { messageFrom } from "../errors";
 import { linkedRowProps, useLinkedRecord } from "../useLinkedRecord";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 
 const NO_EMPLOYEE_MESSAGE = "No employee record is linked to your membership. Ask HR to link you before applying for leave.";
 
@@ -24,20 +24,26 @@ export default function LeavePage() {
   const [applying, setApplying] = useState(false);
   const linkedId = useLinkedRecord("request", loaded);
 
-  const load = async () => {
-    setError("");
-    const [typesResult, balancesResult, requestsResult] = await Promise.allSettled([getLeaveTypes(), getMyLeaveBalances(), getLeaveRequests({ self: "true" })]);
-    if (typesResult.status === "fulfilled") setTypes(typesResult.value);
-    if (balancesResult.status === "fulfilled") setBalances(balancesResult.value);
-    if (requestsResult.status === "fulfilled") setRequests(requestsResult.value.results);
-    setLoaded(true);
-    const failed = [balancesResult, requestsResult].find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") {
-      const status = (failed.reason as { response?: { status?: number } }).response?.status;
-      setError(status === 404 ? NO_EMPLOYEE_MESSAGE : messageFrom(failed.reason, "Unable to load your leave information."));
-    }
-  };
-  useEffect(() => { void load(); }, []);
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.allSettled([getLeaveTypes(), getMyLeaveBalances(), getLeaveRequests({ self: "true" })])
+      .then(([typesResult, balancesResult, requestsResult]) => {
+        if (!isCurrent()) return;
+        setError("");
+        if (typesResult.status === "fulfilled") setTypes(typesResult.value);
+        if (balancesResult.status === "fulfilled") setBalances(balancesResult.value);
+        if (requestsResult.status === "fulfilled") setRequests(requestsResult.value.results);
+        setLoaded(true);
+        const failed = [balancesResult, requestsResult].find((result) => result.status === "rejected");
+        if (failed?.status === "rejected") {
+          const status = (failed.reason as { response?: { status?: number } }).response?.status;
+          setError(status === 404 ? NO_EMPLOYEE_MESSAGE : messageFrom(failed.reason, "Unable to load your leave information."));
+        }
+      }), []);
+  useEffect(() => {
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
+  }, [load]);
 
   // Pre-fill the manager from the employee's profile; the employee can change it for this request only.
   useEffect(() => {
@@ -67,7 +73,7 @@ export default function LeavePage() {
       onClose={() => setApplying(false)}
     />}
     <HrmsTable title="My requests" loading={!loaded} error={error} empty={!requests.length && "No leave requests yet."}>
-      <thead><tr><th>Type</th><th>Dates</th><th>Duration</th><th>Status</th><th>Comment</th><th>Actions</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td><td>{item.decision_comment || "—"}</td><td>{item.status === "pending" && (canRequest || hasPermission("hrms.leave.manage")) && <button onClick={() => void cancelLeaveRequest(item.id).then(load).catch((caught) => setError(messageFrom(caught, "Unable to cancel request.")))}>Cancel</button>}</td></tr>)}</tbody>
+      <thead><tr><th>Type</th><th>Dates</th><th>Duration</th><th>Status</th><th>Comment</th><th>Actions</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td><td>{item.decision_comment || "—"}</td><td>{item.status === "pending" && (canRequest || hasPermission("hrms.leave.manage")) && <button onClick={() => void cancelLeaveRequest(item.id).then(() => load()).catch((caught) => setError(messageFrom(caught, "Unable to cancel request.")))}>Cancel</button>}</td></tr>)}</tbody>
     </HrmsTable>
   </section>;
 }

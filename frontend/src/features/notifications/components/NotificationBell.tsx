@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { usePermissions } from "../../authorization/PermissionContext";
-import { useNotifications } from "../NotificationContext";
+import { usePermissions } from "../../authorization/usePermissions";
+import { useNotifications } from "../useNotifications";
 import { historyPath, preferencesPath } from "../utils";
 import NotificationItem from "./NotificationItem";
 

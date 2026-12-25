@@ -1,11 +1,13 @@
-import { usePermissions } from "../../authorization/PermissionContext";
-import { useEffect, useState } from "react";
+import { usePermissions } from "../../authorization/usePermissions";
+import { useCallback, useEffect, useState } from "react";
 import { createHoliday, createLeaveType, getHolidays, getLeaveRequests, getLeaveTypes, updateLeaveType } from "../api";
 import type { CompanyHoliday, LeaveRequest, LeaveType } from "../types";
 import { HrmsFeedback, HrmsHeader, HrmsTable, StatusBadge } from "../components/HrmsUi";
 import FormDialog from "../../../shared/components/FormDialog";
 import type { FormEvent } from "react";
 import { linkedRowProps, useLinkedRecord } from "../useLinkedRecord";
+
+const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
 
 export default function HrLeavePage() {
   const { hasPermission } = usePermissions();
@@ -17,9 +19,29 @@ export default function HrLeavePage() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
-  const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
-  const load = async () => { try { const [page, leaveTypes, companyHolidays] = await Promise.all([getLeaveRequests(status ? { status } : undefined), getLeaveTypes(), canViewHolidays ? getHolidays() : Promise.resolve([])]); setRequests(page.results); setTypes(leaveTypes); setHolidays(companyHolidays); setLoaded(true); } catch (caught) { setError(messageFrom(caught, "Unable to load leave management data.")); } };
-  useEffect(() => { if (!canViewHolidays) setHolidays([]); void load(); }, [status, canViewHolidays]);
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.all([
+      getLeaveRequests(status ? { status } : undefined),
+      getLeaveTypes(),
+      canViewHolidays ? getHolidays() : Promise.resolve([]),
+    ])
+      .then(([page, leaveTypes, companyHolidays]) => {
+        if (!isCurrent()) return;
+        setRequests(page.results);
+        setTypes(leaveTypes);
+        setHolidays(companyHolidays);
+        setLoaded(true);
+        setError("");
+      })
+      .catch((caught: unknown) => {
+        if (isCurrent()) setError(messageFrom(caught, "Unable to load leave management data."));
+      }), [status, canViewHolidays]);
+
+  useEffect(() => {
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
+  }, [load]);
   const addType = async () => { if (!typeName.trim() || !typeAllocation || Number(typeAllocation) < 0) return; try { await createLeaveType({ name: typeName.trim(), annual_allocation: typeAllocation }); setTypeName(""); setTypeAllocation("12"); setSuccess("Leave type added."); await load(); } catch (caught) { setError(messageFrom(caught, "Unable to create leave type.")); } };
   const editAllocation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

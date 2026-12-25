@@ -1,8 +1,8 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 import { routeForOnboardingStep } from "../onboardingRoute";
 
 export default function CompanySelectPage() {
@@ -10,7 +10,7 @@ export default function CompanySelectPage() {
 
   const {
     companies,
-    loadCompanies,
+    ensureCompanies,
     chooseCompany,
     refreshOnboardingStatus,
     logout,
@@ -52,21 +52,11 @@ export default function CompanySelectPage() {
   // Navigate after selecting a company
   // --------------------------------------------------
 
-  const navigateAfterSelection = (step: string) => {
-    navigate(routeForOnboardingStep(step), { replace: true });
-  };
-
-  // --------------------------------------------------
-  // Open company
-  // --------------------------------------------------
-
-  const openCompany = async (companyId: number) => {
+  const openCompany = useCallback(async (companyId: number) => {
     await chooseCompany(companyId);
-
     const onboarding = await refreshOnboardingStatus();
-
-    navigateAfterSelection(onboarding.step);
-  };
+    navigate(routeForOnboardingStep(onboarding.step), { replace: true });
+  }, [chooseCompany, refreshOnboardingStatus, navigate]);
 
   // --------------------------------------------------
   // Load memberships
@@ -77,7 +67,7 @@ export default function CompanySelectPage() {
 
     const initialize = async () => {
       try {
-        const memberships = await loadCompanies();
+        const memberships = await ensureCompanies();
 
         if (!mounted) return;
 
@@ -120,9 +110,8 @@ export default function CompanySelectPage() {
       mounted = false;
     };
   }, [
-    loadCompanies,
-    chooseCompany,
-    refreshOnboardingStatus,
+    ensureCompanies,
+    openCompany,
     navigate,
   ]);
 
