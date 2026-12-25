@@ -10,14 +10,22 @@
 __pycache__/
 *.py[cod]
 *.pyo
+*.egg-info/
 
 # Django
 staticfiles/
 media/
 db.sqlite3
+db.sqlite3-journal
+db.sqlite3-shm
+db.sqlite3-wal
 /private_uploads/
 /private_backups/
 /backend/config/settings_pm_acceptance.py
+
+# Celery Beat local scheduler state
+/backend/celerybeat-schedule
+/backend/celerybeat-schedule.*
 
 # Node
 node_modules/
