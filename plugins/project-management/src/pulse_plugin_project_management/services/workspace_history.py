@@ -8,6 +8,9 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from .. import repositories as repo
 from ..models import Task, TaskSubmission, TaskSubmissionAttachment, TaskSubmissionReview
+from ..submission_serializers import (
+    TaskCommentAttachmentReadSerializer, TaskSubmissionAttachmentReadSerializer,
+)
 from .collaboration import _display_name
 
 LIMIT = 25
@@ -58,6 +61,44 @@ def event_fields(scope, row):
         types = dict(TaskSubmissionAttachment.EvidenceType.choices)
         fields.append(["Evidence type", None, types.get(after["evidence_type"])])
     return fields
+
+
+def _short(text):
+    return text if len(text) <= 300 else text[:300] + "…"
+
+
+def event_evidence(scope, kind, row, context):
+    """What was actually written or attached, limited to what the caller may already open."""
+    note, files, links = None, [], []
+    if kind == "comment":
+        if row.body:
+            note = ["Comment", _short(row.body)]
+        files = TaskCommentAttachmentReadSerializer(row.attachments.all(), many=True, context=context).data
+    elif getattr(row, "target_type", "") == "task_submission":
+        event, after = row.event_type, row.after_state or {}
+        version = scope.versions.select_related("review").filter(pk=row.target_id).first()
+        attachments = []
+        if event == "submission.evidence_removed" and after.get("filename"):
+            note = ["Removed file", after["filename"]]
+        elif event == "submission.link_removed" and after.get("url"):
+            note = ["Removed link", after["url"]]
+        elif version and event == "submission.evidence_added":
+            attachments = version.attachments.filter(pk=after.get("attachment_id"))
+        elif version and event == "submission.link_added":
+            links = list(version.links.filter(pk=after.get("link_id")).values_list("url", flat=True))
+        elif version and event == "submission.submitted":
+            if version.description:
+                note = ["Work description", _short(version.description)]
+            attachments = version.attachments.all()
+            links = list(version.links.values_list("url", flat=True))
+        elif version and event in ("submission.approved", "submission.changes_requested"):
+            review = getattr(version, "review", None)
+            if review and review.feedback:
+                note = ["Feedback", _short(review.feedback)]
+            attachments = version.attachments.all()
+        if scope.has("attachments.view"):
+            files = TaskSubmissionAttachmentReadSerializer(attachments, many=True, context=context).data
+    return dict(note=note, files=files, links=links)
 
 
 def version_row(row):
@@ -250,7 +291,7 @@ def event_sources(scope, params):
             yield key, filtered(selected, params, "actor")
 
 
-def activity(scope, params, source=None, pk=None):
+def activity(scope, params, source=None, pk=None, context=None):
     sources = dict(event_sources(scope, params))
     if source:
         row = sources[source].filter(pk=pk).first() if source in sources else None
@@ -285,5 +326,6 @@ def activity(scope, params, source=None, pk=None):
             event.update(submission=int(row.target_id), version=numbers.get(int(row.target_id)))
         if source:
             event["fields"] = fields
+            event.update(event_evidence(scope, kind, row, context or {}))
         results.append(event)
     return results[0] if source else {**batch, "results": results}

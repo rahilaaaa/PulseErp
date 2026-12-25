@@ -3,7 +3,10 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from ..models import ProjectManagementAuditEvent, TaskAssignmentHistory, TaskComment
+from ..models import (
+    ProjectManagementAuditEvent, TaskAssignmentHistory, TaskComment, TaskCommentAttachment,
+    TaskSubmissionAttachment, TaskSubmissionLink,
+)
 from .support import add_review, grant
 from .test_workspace_access import WorkspaceFixture
 
@@ -101,3 +104,51 @@ class ActivityTests(WorkspaceFixture):
         grant(self.manager, "attachments.view")
         fields = self.get(self.manager, f"activity/audit/{added.pk}/").data["fields"]
         self.assertEqual(fields, [["Evidence type", None, "Image"]])
+
+    def detail(self, event, source="audit"):
+        return self.get(self.manager, f"activity/{source}/{event.pk}/").data
+
+    def test_comment_details_show_what_was_written(self):
+        grant(self.manager, "tasks.view_all", "activity.view", "comments.view")
+        comment = TaskComment.objects.create(task=self.task, author=self.employee,
+                                             author_membership_id_snapshot=self.employee.pk, body="x" * 400)
+        TaskCommentAttachment.objects.create(comment=comment, evidence_type="image", file="c.png",
+                                             original_filename="shot.png", validated_content_type="image/png", file_size=10)
+        data = self.detail(comment, "comment")
+        self.assertEqual(data["note"], ["Comment", "x" * 300 + "…"])
+        self.assertEqual([f["original_filename"] for f in data["files"]], ["shot.png"])
+
+    def test_submission_details_show_work_and_feedback(self):
+        grant(self.manager, "tasks.view_all", "activity.view", "submissions.view_all", "attachments.view")
+        version = add_review(self.task, "changes_requested", reviewer=self.reviewer)
+        attachment = TaskSubmissionAttachment.objects.create(
+            submission=version, evidence_type="document", file="p.pdf", original_filename="plan.pdf",
+            validated_content_type="application/pdf", file_size=10, uploading_membership_id_snapshot=self.employee.pk)
+        link = TaskSubmissionLink.objects.create(submission=version, url="https://example.com/demo",
+                                                 created_by_membership_id_snapshot=self.employee.pk)
+        submitted = self.detail(self.audit("submission.submitted", version))
+        self.assertEqual(submitted["note"], ["Work description", "Work done"])
+        self.assertEqual([f["original_filename"] for f in submitted["files"]], ["plan.pdf"])
+        self.assertEqual(submitted["links"], ["https://example.com/demo"])
+        decided = self.detail(self.audit("submission.changes_requested", version))
+        self.assertEqual(decided["note"], ["Feedback", "Needs work"])
+        added = self.detail(self.audit("submission.evidence_added", version, after={"attachment_id": attachment.pk}))
+        self.assertEqual([f["original_filename"] for f in added["files"]], ["plan.pdf"])
+        linked = self.detail(self.audit("submission.link_added", version, after={"link_id": link.pk}))
+        self.assertEqual(linked["links"], ["https://example.com/demo"])
+        removed = self.detail(self.audit("submission.evidence_removed", version,
+                                         after={"attachment_id": 999, "filename": "old.pdf"}))
+        self.assertEqual(removed["note"], ["Removed file", "old.pdf"])
+        removed = self.detail(self.audit("submission.link_removed", version,
+                                         after={"link_id": 999, "url": "https://example.com/old"}))
+        self.assertEqual(removed["note"], ["Removed link", "https://example.com/old"])
+
+    def test_submission_details_hide_files_without_attachment_view(self):
+        grant(self.manager, "tasks.view_all", "activity.view", "submissions.view_all")
+        version = add_review(self.task, "approved", reviewer=self.reviewer)
+        TaskSubmissionAttachment.objects.create(
+            submission=version, evidence_type="document", file="p.pdf", original_filename="plan.pdf",
+            validated_content_type="application/pdf", file_size=10, uploading_membership_id_snapshot=self.employee.pk)
+        data = self.detail(self.audit("submission.submitted", version))
+        self.assertEqual(data["files"], [])
+        self.assertNotIn("plan.pdf", str(data))

@@ -148,7 +148,7 @@ def list_pending_reviews(*, company, actor, membership, search="", project_id=""
             | Q(subject__user__last_name__icontains=search)
             | Q(subject__user__email__icontains=search)
         )
-    return queryset.order_by("submitted_at", "pk")
+    return queryset.order_by("-created_at", "-pk")
 
 
 @transaction.atomic

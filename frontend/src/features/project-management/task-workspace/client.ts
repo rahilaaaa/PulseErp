@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../../shared/api/axios";
 import { getApiErrorMessage } from "../api";
-import type { Task, TaskComment, TaskSubmission, SubmissionReview } from "../types";
+import type { Task, TaskComment, TaskCommentAttachment, TaskSubmission, TaskSubmissionAttachment, SubmissionReview } from "../types";
 
 import type { Actions } from "./access";
 
@@ -44,6 +44,9 @@ export interface EventRow {
   submission?: number;
   version?: number;
   fields?: [string, string | number | null, string | number | null][];
+  note?: [string, string] | null;
+  files?: (TaskSubmissionAttachment | TaskCommentAttachment)[];
+  links?: string[];
 }
 export interface Result<T> {
   results: T[];

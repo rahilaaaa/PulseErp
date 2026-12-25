@@ -140,6 +140,28 @@ class ReviewWorkflowTests(APITestCase):
         self.assertEqual(ids, [submission["id"]])
         self.assertTrue(queue.data["results"][0]["can_decide"])
 
+    def test_review_queue_orders_by_creation_newest_first(self):
+        first = self.start_and_submit(self.create_task())
+        second = self.start_and_submit(self.create_task())
+        from datetime import timedelta
+        from django.utils import timezone
+
+        now = timezone.now()
+        # Creation order must take priority over submission order.
+        TaskSubmission.objects.filter(pk=first["id"]).update(
+            created_at=now, submitted_at=now - timedelta(hours=2),
+        )
+        TaskSubmission.objects.filter(pk=second["id"]).update(
+            created_at=now - timedelta(hours=1), submitted_at=now,
+        )
+        self.act_as(self.manager, self.company)
+        response = self.client.get(f"{BASE}/task-reviews/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(
+            [item["submission_id"] for item in response.data["results"]],
+            [first["id"], second["id"]],
+        )
+
     def test_approval_completes_task_and_keeps_submission_immutable(self):
         task_id = self.create_task()
         submission = self.start_and_submit(task_id)

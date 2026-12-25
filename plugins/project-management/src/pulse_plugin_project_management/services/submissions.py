@@ -204,11 +204,12 @@ def remove_attachment(*, company, actor, membership, attachment_id):
     _require(permissions, "project_management.attachments.remove_draft")
     _can_edit_draft(submission=submission, actor=actor, membership=membership, company=company, permissions=permissions)
     storage, name = attachment.file.storage, attachment.file.name
+    filename = attachment.original_filename
     repositories.delete_attachment(attachment)
     repositories.create_audit_event(
         company=company, actor_membership=membership, event_type="submission.evidence_removed",
         target_type="task_submission", target_id=submission.pk,
-        after_state={"attachment_id": attachment_id},
+        after_state={"attachment_id": attachment_id, "filename": filename},
     )
     transaction.on_commit(lambda: _safe_delete_file(storage, name))
 
@@ -245,10 +246,11 @@ def remove_link(*, company, actor, membership, link_id):
     )
     _require(permissions, "project_management.submissions.create")
     _can_edit_draft(submission=submission, actor=actor, membership=membership, company=company, permissions=permissions)
+    url = link.url
     repositories.delete_submission_link(link)
     repositories.create_audit_event(
         company=company, actor_membership=membership, event_type="submission.link_removed",
-        target_type="task_submission", target_id=submission.pk, after_state={"link_id": link_id},
+        target_type="task_submission", target_id=submission.pk, after_state={"link_id": link_id, "url": url},
     )
 
 
