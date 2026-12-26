@@ -5,7 +5,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
-import { useAuth } from "../../features/auth/AuthContext";
+import { useAuth } from "../../features/auth/useAuth";
 
 export default function GuestRoute() {
   const { isAuthenticated, loading, postSignInRoute } = useAuth();

@@ -35,18 +35,23 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [projectId, setProjectId] = useState("");
   const [status, setStatus] = useState("");
-  const [data, setData] = useState<CalendarResponse>();
+  const [loadedData, setData] = useState<CalendarResponse>();
   const [projects, setProjects] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setError] = useState("");
   const [clientToday] = useState(() => toIsoDay(new Date()));
 
   const start = useMemo(() => toIsoDay(gridStart(month)), [month]);
   const end = useMemo(() => addDays(start, 41), [start]);
 
+  const requestKey = useMemo(() => ({ start, end, projectId, status }), [start, end, projectId, status]);
+  const [completedRequest, setCompletedRequest] = useState<object | null>(null);
+  const loading = completedRequest !== requestKey;
+  const data = loading || loadError ? undefined : loadedData;
+  const error = loading ? "" : loadError;
+
   useEffect(() => {
+    const { start, end, projectId, status } = requestKey;
     let current = true;
-    setLoading(true);
     getCalendar({ start, end, ...(projectId ? { project_id: projectId } : {}), ...(status ? { status } : {}) })
       .then((result) => {
         if (!current) return;
@@ -55,9 +60,9 @@ export default function CalendarPage() {
         setProjects((existing) => ({ ...existing, ...Object.fromEntries(result.items.map((item) => [item.project_id, item.project_name])) }));
       })
       .catch((caught) => { if (current) setError(getApiErrorMessage(caught, "The calendar could not be loaded. Check your access and try again.")); })
-      .finally(() => { if (current) setLoading(false); });
+      .finally(() => { if (current) setCompletedRequest(requestKey); });
     return () => { current = false; };
-  }, [start, end, projectId, status]);
+  }, [requestKey]);
 
   const itemsByDay = useMemo(() => {
     const map: Record<string, CalendarItem[]> = {};

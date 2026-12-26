@@ -57,7 +57,7 @@ class WorkspaceHistoryView(WorkspaceView):
             if pk > 9223372036854775807:
                 raise NotFound()
             if source:
-                return Response(history.activity(scope, {}, source, pk))
+                return Response(history.activity(scope, {}, source, pk, context={"request": request}))
             row = scope.detail(pk)
             payload = TaskSubmissionReadSerializer(row, context={"request": request}).data
             return Response(dict(payload, submitter=_display_name(row.submitter),

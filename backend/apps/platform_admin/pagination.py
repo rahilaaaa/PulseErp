@@ -1,7 +1,7 @@
-from rest_framework.pagination import PageNumberPagination
+from apps.common.pagination import PulsePageNumberPagination
 
 
-class PlatformAdminPagination(PageNumberPagination):
-    page_size = 20
-    page_size_query_param = "page_size"
-    max_page_size = 100
+class PlatformAdminPagination(PulsePageNumberPagination):
+    pass
+
+    

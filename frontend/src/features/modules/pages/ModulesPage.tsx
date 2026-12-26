@@ -1,11 +1,10 @@
+import { useCatalog } from "../useCatalog";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { isAxiosError } from "axios";
 
 import {
-  getAvailableModules,
-  getCompanyModules,
   installCompanyModule,
   enableCompanyModule,
   disableCompanyModule,
@@ -18,8 +17,8 @@ import {
   verifyPayment,
 } from "../../billing/api";
 
-import { useAuth } from "../../auth/AuthContext";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 import {
   billingControls,
   canStartCheckout,
@@ -247,15 +246,21 @@ function PurchaseOverlay({ children }: { children: ReactNode }) {
 export default function ModulesPage() {
   const { activeCompany } = useAuth();
   const { hasPermission } = usePermissions();
+  const billingHistoryAllowed = shouldLoadBillingHistory(billingControls(hasPermission));
+  return <ModuleCatalog key={JSON.stringify([activeCompany?.id, billingHistoryAllowed])} />;
+}
+
+function ModuleCatalog() {
+  const { activeCompany } = useAuth();
+  const { hasPermission } = usePermissions();
   const billing = billingControls(hasPermission);
   const billingHistoryAllowed = shouldLoadBillingHistory(billing);
 
-  const [modules, setModules] = useState<AvailableModule[]>([]);
+  const { modules, loading, error: catalogFailed, reload: loadModules } = useCatalog();
   const [subscriptions, setSubscriptions] = useState<CompanySubscription[]>([]);
   const [pendingSubscriptions, setPendingSubscriptions] = useState<
     Record<string, PendingSubscription>
   >({});
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [search, setSearch] = useState("");
@@ -265,7 +270,8 @@ export default function ModulesPage() {
   const [processingModule, setProcessingModule] =
     useState<ModuleKey | null>(null);
 
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
+  const error = actionError || (catalogFailed ? "Unable to load modules. Please try again." : "");
   const [success, setSuccess] = useState("");
 
   const [purchaseModule, setPurchaseModule] =
@@ -277,13 +283,8 @@ export default function ModulesPage() {
   >( "idle");
   const [purchaseError, setPurchaseError] = useState("");
 
-  const loadModules = useCallback(async () => {
-    const result = await getAvailableModules();
-    setModules(result);
-  }, []);
-
-  const loadSubscriptions = useCallback(async () => {
-    const result = await getSubscriptions();
+  const loadSubscriptions = useCallback((isCurrent: () => boolean = () => true) => getSubscriptions().then((result) => {
+    if (!isCurrent()) return;
     setSubscriptions(result);
 
     const pending = Object.fromEntries(
@@ -301,41 +302,17 @@ export default function ModulesPage() {
     );
 
     setPendingSubscriptions(pending);
-  }, []);
+  }), []);
 
   useEffect(() => {
     let active = true;
-
-    setLoading(true);
-    setModules([]);
-    setSubscriptions([]);
-    setPendingSubscriptions({});
-    setError("");
-    setSuccess("");
-
-    getAvailableModules()
-      .then((result) => {
-        if (active) {
-          setModules(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError("Unable to load modules. Please try again.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
 
     // Subscription listing is restricted to billing administrators. A user
     // who can view modules may legitimately receive 403 here, so this is a
     // best-effort recovery of pending subscriptions only.
     // Billing history is requested only with billing.view.
     if (billingHistoryAllowed) {
-      void loadSubscriptions().catch(() => undefined);
+      void loadSubscriptions(() => active).catch(() => undefined);
     }
 
     return () => {
@@ -410,12 +387,8 @@ export default function ModulesPage() {
   }
 
   async function refreshAfterPayment() {
+    window.dispatchEvent(new Event("company-modules-updated"));
     await loadModules();
-
-    // The catalog carries installation state. Refresh the installed-module
-    // endpoint as well so the dashboard and other consumers see the same
-    // server-confirmed state after the existing update event is dispatched.
-    await getCompanyModules();
 
     try {
       if (shouldLoadBillingHistory(billing)) {
@@ -494,10 +467,6 @@ export default function ModulesPage() {
                 refreshWarning =
                   " Payment was verified, but the module list could not be refreshed automatically. Please refresh the page.";
               }
-
-              window.dispatchEvent(
-                new Event("company-modules-updated"),
-              );
 
               setPurchaseModule(null);
               setPurchaseError("");

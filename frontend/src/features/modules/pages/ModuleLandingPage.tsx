@@ -1,12 +1,12 @@
 
-import { useEffect, useState } from "react";
+
 import { Link, Navigate, useParams } from "react-router-dom";
 
-import { getAvailableModules } from "../api";
-import { useAuth } from "../../auth/AuthContext";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useCatalog } from "../useCatalog";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 
-import type { AvailableModule } from "../types";
+
 
 function formatModuleName(moduleKey: string): string {
   return moduleKey
@@ -20,42 +20,16 @@ const descriptions: Record<string, string> = {
 };
 
 export default function ModuleLandingPage() {
-  const { moduleKey } = useParams<{ moduleKey: string }>();
   const { activeCompany } = useAuth();
+  return <ModuleLanding key={activeCompany?.id} />;
+}
+
+function ModuleLanding() {
+  const { activeCompany } = useAuth();
+  const { moduleKey } = useParams<{ moduleKey: string }>();
   const { hasPermission } = usePermissions();
 
-  const [modules, setModules] = useState<AvailableModule[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    setModules([]);
-    setLoading(true);
-    setError(false);
-
-    getAvailableModules()
-      .then((result) => {
-        if (active) {
-          setModules(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError(true);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [activeCompany?.id]);
+  const { modules, loading, error } = useCatalog();
 
   if (loading) {
     return (

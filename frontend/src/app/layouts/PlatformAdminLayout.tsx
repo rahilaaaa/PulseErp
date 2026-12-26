@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../../features/auth/AuthContext";
+import { useAuth } from "../../features/auth/useAuth";
 import { NotificationProvider } from "../../features/notifications/NotificationContext";
 import NotificationBell from "../../features/notifications/components/NotificationBell";
 import WorkspaceShell, { NavIcon } from "./WorkspaceShell";

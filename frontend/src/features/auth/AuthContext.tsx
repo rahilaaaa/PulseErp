@@ -1,9 +1,9 @@
 
+import { AuthContext } from "./useAuth";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -42,40 +42,6 @@ import type {
 
 import type { OnboardingStatusResponse } from "../companies/types/onboarding";
 
-interface AuthContextType {
-  user: User | null;
-  activeCompany: ActiveCompany | null;
-  companies: CompanyMembership[];
-  onboardingStatus: OnboardingStatusResponse | null;
-  loading: boolean;
-  isAuthenticated: boolean;
-
-  // Destination chosen at sign-in. GuestRoute redirects to it.
-  postSignInRoute: string | null;
-
-  login: (
-    data: LoginRequest,
-    options?: { resolveRoute?: boolean },
-  ) => Promise<void>;
-  googleLogin: (credential: string, password?: string) => Promise<void>;
-  logout: () => Promise<void>;
-
-  loadCompanies: () => Promise<CompanyMembership[]>;
-  chooseCompany: (companyId: number) => Promise<void>;
-
-  updateProfile: (data: Pick<User, "first_name" | "last_name">) => Promise<void>;
-
-  completeInvitationRegistration: (
-    invitedUser: User,
-    access: string,
-    companyId: number
-  ) => Promise<void>;
-
-  refreshOnboardingStatus: () => Promise<OnboardingStatusResponse>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
@@ -92,14 +58,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [postSignInRoute, setPostSignInRoute] =
     useState<string | null>(null);
 
+  const restoreRequest = useRef<Promise<void> | null>(null);
+  const membershipsLoaded = useRef(false);
+  const membershipSnapshot = useRef<CompanyMembership[]>([]);
+
   // Load company memberships.
   const loadCompanies = useCallback(async () => {
     const data = await getMyCompanies();
+    membershipsLoaded.current = true;
+    membershipSnapshot.current = data;
     setCompanies(data);
     return data;
   }, []);
 
-
+  const ensureCompanies = useCallback(() => membershipsLoaded.current ? Promise.resolve(membershipSnapshot.current) : loadCompanies(), [loadCompanies]);
 
   const updateProfile = useCallback(
   async (data: Pick<User, "first_name" | "last_name">) => {
@@ -244,7 +216,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccessToken(null);
         setUser(null);
         setActiveCompany(null);
-        setCompanies([]);
+        membershipsLoaded.current = false;
+      membershipSnapshot.current = [];
+      setCompanies([]);
         setStoredCompanyId(null);
         setOnboardingStatus(null);
         setPostSignInRoute(null);
@@ -286,6 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       setUser(null);
       setActiveCompany(null);
+      membershipsLoaded.current = false;
+      membershipSnapshot.current = [];
       setCompanies([]);
       setOnboardingStatus(null);
       setStoredCompanyId(null);
@@ -298,6 +274,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       setUser(null);
       setActiveCompany(null);
+      membershipsLoaded.current = false;
+      membershipSnapshot.current = [];
       setCompanies([]);
       setOnboardingStatus(null);
       setStoredCompanyId(null);
@@ -318,7 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Restore session when application starts.
   useEffect(() => {
-    let mounted = true;
+    const mounted = true;
 
     const restoreSession = async () => {
       try {
@@ -354,24 +332,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           storedMembership.company_status === "active";
 
         if (storedCompanyId !== null && canRestoreCompany) {
-          try {
-            const selection = await selectCompanyApi(storedCompanyId);
-
-            if (!mounted) return;
-
-            setAccessToken(selection.access);
-            setActiveCompany(selection.active_company);
-          } catch {
-            // The company may have become unavailable after
-            // memberships were loaded. Keep the login session.
-            if (!mounted) return;
-
-            setStoredCompanyId(null);
-            setActiveCompany(null);
-          }
+          setActiveCompany({ id: storedMembership.company, name: storedMembership.company_name, role: storedMembership.role });
         } else {
-          // Includes suspended, pending, removed, or unavailable
-          // memberships. Keep the user authenticated.
           setStoredCompanyId(null);
           setActiveCompany(null);
         }
@@ -386,7 +348,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAccessToken(null);
           setUser(null);
           setActiveCompany(null);
-          setCompanies([]);
+          membershipsLoaded.current = false;
+      membershipSnapshot.current = [];
+      setCompanies([]);
           setOnboardingStatus(null);
           setStoredCompanyId(null);
         }
@@ -397,11 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    void restoreSession();
-
-    return () => {
-      mounted = false;
-    };
+    if (!restoreRequest.current) restoreRequest.current = restoreSession();
   }, [loadCompanies]);
 
   return (
@@ -418,6 +378,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         googleLogin,
         logout,
         loadCompanies,
+        ensureCompanies,
         chooseCompany,
         completeInvitationRegistration,
         refreshOnboardingStatus,
@@ -427,14 +388,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
-  return context;
 }

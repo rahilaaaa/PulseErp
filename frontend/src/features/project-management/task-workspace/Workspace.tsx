@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PageHeader from "../../../shared/components/PageHeader";
-import { useAuth } from "../../auth/AuthContext";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 import { cancelTask, reopenTask, startTask } from "../api";
 import { commentEntry, hasMoreMenu, resolveTab, sectionNames, visibleTabs, workLabel } from "./access";
 import { base, dateTime, day, decisionName, failure, taskPath, useRead, type Detail, type Summary } from "./client";

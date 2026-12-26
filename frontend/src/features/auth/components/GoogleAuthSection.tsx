@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { GoogleLogin } from "@react-oauth/google";
 
-import { useAuth } from "../AuthContext";
+import { useAuth } from "../useAuth";
 import PasswordInput from "../../../shared/components/PasswordInput";
 
 // Shared Google SSO for Register and Login. The backend decides whether

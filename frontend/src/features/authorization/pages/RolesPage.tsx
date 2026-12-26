@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import {
   useCallback,
@@ -16,8 +17,9 @@ import {
   updateCompanyRole,
 } from "../api";
 import { getCompanyMembers, updateCompanyMember } from "../../members/api/memberships";
-import { usePermissions } from "../PermissionContext";
+import { usePermissions } from "../usePermissions";
 import { roleEditControls } from "../roleEditRules";
+import { getPermissionSections } from "../permissionSections";
 import { getPermissionSections } from "../permissionSections";
 import type { CompanyRole, Permission } from "../types";
 import type { CompanyMember } from "../../members/types/memberships";
@@ -108,7 +110,7 @@ function PermissionMatrix({ items, groupKey, label, selectedPermissionIds, disab
           <th scope="col" className="roles-matrix-resource">Resource</th>
           {matrix.actions.map((action) => <th scope="col" key={action.key}>{action.label}</th>)}
         </tr></thead>
-        <tbody>{matrix.resources.map((resource) => (
+        <PaginatedRows><tbody>{matrix.resources.map((resource) => (
           <tr key={resource.key}>
             <th scope="row" className="roles-matrix-resource">{resource.label}</th>
             {matrix.actions.map((action) => {
@@ -127,7 +129,7 @@ function PermissionMatrix({ items, groupKey, label, selectedPermissionIds, disab
               ) : <td key={action.key} className="roles-matrix-unsupported" aria-label="Not available">—</td>;
             })}
           </tr>
-        ))}</tbody>
+        ))}</tbody></PaginatedRows>
       </table>
     </div>
   );
@@ -184,38 +186,36 @@ export default function RolesPage() {
   const [memberToAdd, setMemberToAdd] = useState<number | null>(null);
   const [roleToDelete, setRoleToDelete] = useState<CompanyRole | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [roleData, permissionData, memberData] = await Promise.all([
+  const loadData = useCallback((isCurrent: () => boolean = () => true) => {
+    return Promise.all([
         getCompanyRoles(),
         canViewPermissions ? getAvailablePermissions() : Promise.resolve([] as Permission[]),
         canViewUsers ? getCompanyMembers() : Promise.resolve([] as CompanyMember[]),
-      ]);
-
-      setRoles(roleData);
-      setPermissions(permissionData);
-      setMembers(memberData);
-      setSelectedRoleId((current) =>
-        current && roleData.some((role) => role.id === current)
-          ? current
-          : roleData[0]?.id ?? null,
-      );
-    } catch (loadError) {
-      setError(getErrorMessage(loadError));
-    } finally {
-      setLoading(false);
-    }
+      ])
+      .then(([roleData, permissionData, memberData]) => {
+        if (!isCurrent()) return;
+        setError("");
+        setRoles(roleData);
+        setPermissions(permissionData);
+        setMembers(memberData);
+        setSelectedRoleId((current) =>
+          current && roleData.some((role) => role.id === current)
+            ? current
+            : roleData[0]?.id ?? null,
+        );
+      }).catch((loadError) => {
+        if (!isCurrent()) return;
+        setError(getErrorMessage(loadError));
+      }).finally(() => {
+        if (!isCurrent()) return;
+        setLoading(false);
+      });
   }, [canViewPermissions, canViewUsers]);
 
   useEffect(() => {
-    if (!canViewRoles) {
-      setLoading(false);
-      return;
-    }
-    void loadData();
+    let active = true;
+    if (canViewRoles) void loadData(() => active);
+    return () => { active = false; };
   }, [canViewRoles, loadData]);
 
   const selectedRole = useMemo(
@@ -225,21 +225,22 @@ export default function RolesPage() {
   const visiblePermissionIds = useMemo(() => new Set(permissions.map((permission) => permission.id)), [permissions]);
   const selectedVisibleCount = selectedPermissionIds.filter((id) => visiblePermissionIds.has(id)).length;
 
-  useEffect(() => {
+  const [draftRole, setDraftRole] = useState(selectedRole);
+  if (draftRole !== selectedRole) {
+    setDraftRole(selectedRole);
     if (!selectedRole) {
       setSelectedPermissionIds([]);
       setRoleName("");
       setRoleDescription("");
       setEditingRole(false);
-      return;
+    } else {
+      setSelectedPermissionIds(selectedRole.permissions.map((permission) => permission.id));
+      setRoleName(selectedRole.name);
+      setRoleDescription(selectedRole.description ?? "");
+      setEditingRole(false);
+      setActiveTab("permissions");
     }
-
-    setSelectedPermissionIds(selectedRole.permissions.map((permission) => permission.id));
-    setRoleName(selectedRole.name);
-    setRoleDescription(selectedRole.description ?? "");
-    setEditingRole(false);
-    setActiveTab("permissions");
-  }, [selectedRole]);
+  }
 
   const permissionSections = useMemo(
     () => getPermissionSections(permissions, permissionSearch),
@@ -734,18 +735,33 @@ export default function RolesPage() {
                   )}
 
                   {permissionSections.length === 0 ? (
+                  {permissionSections.length === 0 ? (
                     <div className="roles-empty-state"><p>No permissions match your search.</p></div>
                   ) : (
                     <div className="roles-permission-groups">
                       {permissionSections.map((section) => {
                         const items = section.items;
                         const selectedCount = items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
+                      {permissionSections.map((section) => {
+                        const items = section.items;
+                        const selectedCount = items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
                         return (
+                          <section className="roles-permission-category" key={section.key} aria-label={section.label}>
                           <section className="roles-permission-category" key={section.key} aria-label={section.label}>
                             <div className="roles-category-header">
                               <h4 className="roles-category-title">{section.label}</h4>
                               <span className="roles-category-count">{selectedCount} / {items.length}</span>
+                              <h4 className="roles-category-title">{section.label}</h4>
+                              <span className="roles-category-count">{selectedCount} / {items.length}</span>
                             </div>
+                            <PermissionMatrix
+                              items={items}
+                              groupKey={section.key}
+                              label={section.label}
+                              selectedPermissionIds={selectedPermissionIds}
+                              disabled={!canEditPermissions || selectedRole.is_protected || saving}
+                              onToggle={togglePermission}
+                            />
                             <PermissionMatrix
                               items={items}
                               groupKey={section.key}

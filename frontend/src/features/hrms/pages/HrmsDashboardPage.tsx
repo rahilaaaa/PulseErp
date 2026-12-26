@@ -2,8 +2,8 @@
 import { Link } from "react-router-dom";
 import { checkIn, checkOut, getHrmsDashboard } from "../api";
 import type { HrmsDashboard, HrmsSummary } from "../types";
-import { useAuth } from "../../auth/AuthContext";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 import { HrmsFeedback, HrmsHeader, Metrics, StatusBadge } from "../components/HrmsUi";
 
 function SummaryCard({ title, summary }: { title: string; summary: HrmsSummary }) {
@@ -25,32 +25,44 @@ export default function HrmsDashboardPage({ embedded = false }: { embedded?: boo
   const { permissions, loading: permissionsLoading, hasPermission, hasAnyPermission } = usePermissions();
   const companyId = activeCompany?.id;
   const permissionKey = permissions.join("|");
-  const [state, setState] = useState<{ companyId?: number; permissionKey: string; data: HrmsDashboard } | null>(null);
-  const [error, setError] = useState("");
+  const [state, setState] = useState<{
+    companyId: number;
+    permissionKey: string;
+    revision: number;
+    result: { data: HrmsDashboard } | { error: string };
+  } | null>(null);
+  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    setState(null); setError(""); setBusy(false);
     if (!companyId || permissionsLoading) return () => controller.abort();
     void getHrmsDashboard(controller.signal).then(data => {
       if (!controller.signal.aborted) {
         if (data.company_id !== companyId) throw new Error("Company changed");
-        setState({ companyId, permissionKey, data });
+        setState({ companyId, permissionKey, revision, result: { data } });
       }
-    }).catch(() => { if (!controller.signal.aborted) setError("Unable to load HRMS information. Access may have changed."); });
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setState({ companyId, permissionKey, revision, result: { error: "Unable to load HRMS information. Access may have changed." } });
+      }
+    });
     return () => controller.abort();
   }, [companyId, permissionKey, permissionsLoading, revision]);
 
   async function recordAttendance(action: "in" | "out") {
+    setActionError("");
     setBusy(true);
     try { await (action === "in" ? checkIn() : checkOut()); setRevision(value => value + 1); }
-    catch { setError("Unable to record attendance. Refresh to check your current status."); }
+    catch { setActionError("Unable to record attendance. Refresh to check your current status."); }
     finally { setBusy(false); }
   }
 
-  const dashboard = state?.companyId === companyId && state?.permissionKey === permissionKey ? state.data : null;
+  const result = state?.companyId === companyId && state?.permissionKey === permissionKey &&
+    state.revision === revision && !permissionsLoading ? state.result : null;
+  const dashboard = result && "data" in result ? result.data : null;
+  const error = result && "error" in result ? result.error : "";
   const heading = embedded ? <h2>People & workplace</h2> : <HrmsHeader title="Overview" description={dashboard ? "Workspace time zone · " + dashboard.timezone : undefined} />;
   if (!dashboard || permissionsLoading) return <section className="hrms-page">
     {heading}
@@ -63,7 +75,7 @@ export default function HrmsDashboardPage({ embedded = false }: { embedded?: boo
   const attendance = widgets.attendance?.record;
   return <section className={embedded ? "hrms-page hrms-embedded" : "hrms-page"}>
     {heading}
-    {error && <HrmsFeedback kind="error">{error}</HrmsFeedback>}
+    {actionError && <HrmsFeedback kind="error">{actionError}</HrmsFeedback>}
     <div className="hrms-widgets">
     {widgets.hr && <SummaryCard title="Company HR overview" summary={widgets.hr} />}
     {widgets.team && <SummaryCard title="My direct reports" summary={widgets.team} />}

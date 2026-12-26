@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import {
   useCallback,
   useEffect,
@@ -21,8 +22,8 @@ import {
 import { getCompanyRoles } from "../../authorization/api";
 
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
-import { useAuth } from "../../auth/AuthContext";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { useAuth } from "../../auth/useAuth";
+import { usePermissions } from "../../authorization/usePermissions";
 
 import type { CompanyRole } from "../../authorization/types";
 import type {
@@ -186,45 +187,45 @@ export default function UsersPage() {
   );
 
   const loadData = useCallback(
-    async (showLoader = true) => {
-      if (showLoader) {
-        setLoading(true);
-      } else {
-        setRefreshing(true);
-      }
-
-      setError(null);
-
-      try {
-        const [memberData, invitationData, roleData] =
-          await Promise.all([
+    (isCurrent: () => boolean = () => true) => {
+      return Promise.all([
             getCompanyMembers(),
             getCompanyInvitations(),
             canViewRoles
               ? getCompanyRoles()
               : Promise.resolve([] as CompanyRole[]),
-          ]);
-
-        setMembers(memberData);
-        setInvitations(invitationData);
-        setRoles(roleData);
-      } catch (loadError) {
-        setError(getErrorMessage(loadError));
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
+          ])
+        .then(([memberData, invitationData, roleData]) => {
+          if (!isCurrent()) return;
+          setError(null);
+          setMembers(memberData);
+          setInvitations(invitationData);
+          setRoles(roleData);
+        }).catch((loadError) => {
+          if (!isCurrent()) return;
+          setError(getErrorMessage(loadError));
+        }).finally(() => {
+          if (!isCurrent()) return;
+          setLoading(false);
+          setRefreshing(false);
+        });
     },
     [canViewRoles],
   );
 
   useEffect(() => {
+    let active = true;
     if (canViewUsers) {
-      void loadData();
-    } else {
-      setLoading(false);
+      void loadData(() => active);
     }
+    return () => { active = false; };
   }, [canViewUsers, loadData]);
+
+  async function refreshData() {
+    setRefreshing(true);
+    setError(null);
+    await loadData();
+  }
 
   const filteredMembers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -289,7 +290,7 @@ export default function UsersPage() {
       setShowInviteForm(false);
 
       setSuccess("Invitation sent successfully.");
-      await loadData(false);
+      await refreshData();
     } catch (inviteError) {
       setError(getErrorMessage(inviteError));
     } finally {
@@ -329,7 +330,7 @@ export default function UsersPage() {
       setSelectedMember(null);
       setSuccess("Member roles updated successfully.");
 
-      await loadData(false);
+      await refreshData();
     } catch (updateError) {
       setError(getErrorMessage(updateError));
     } finally {
@@ -374,7 +375,7 @@ export default function UsersPage() {
       }
 
       setPendingAction(null);
-      await loadData(false);
+      await refreshData();
     } catch (actionError) {
       setError(getErrorMessage(actionError));
     } finally {
@@ -390,7 +391,7 @@ export default function UsersPage() {
     try {
       await resendCompanyInvitation(invitationId);
       setSuccess("Invitation resent successfully.");
-      await loadData(false);
+      await refreshData();
     } catch (resendError) {
       setError(getErrorMessage(resendError));
     } finally {
@@ -588,7 +589,7 @@ export default function UsersPage() {
             <button
               type="button"
               className="management-secondary-button"
-              onClick={() => void loadData(false)}
+              onClick={() => void refreshData()}
               disabled={refreshing}
             >
               {refreshing ? "Refreshing..." : "Refresh"}
@@ -685,7 +686,7 @@ export default function UsersPage() {
                     </tr>
                   </thead>
 
-                  <tbody>
+                  <PaginatedRows><tbody>
                     {filteredMembers.map((member) => {
                       const isCurrentUser = member.user_id === user?.id;
 
@@ -821,7 +822,7 @@ export default function UsersPage() {
                         </tr>
                       );
                     })}
-                  </tbody>
+                  </tbody></PaginatedRows>
                 </table>
               </div>
             )}
@@ -840,7 +841,7 @@ export default function UsersPage() {
             <button
               type="button"
               className="management-secondary-button"
-              onClick={() => void loadData(false)}
+              onClick={() => void refreshData()}
               disabled={refreshing}
             >
               {refreshing ? "Refreshing..." : "Refresh"}
@@ -865,7 +866,7 @@ export default function UsersPage() {
                   </tr>
                 </thead>
 
-                <tbody>
+                <PaginatedRows><tbody>
                   {invitations.map((invitation) => (
                     <tr key={invitation.id}>
                       <td>
@@ -932,7 +933,7 @@ export default function UsersPage() {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </tbody></PaginatedRows>
               </table>
             </div>
           )}

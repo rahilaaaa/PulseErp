@@ -15,7 +15,7 @@ import {
   type ValidateInvitationResponse,
 } from "../../members/api/invitations";
 
-import { useAuth } from "../AuthContext";
+import { useAuth } from "../useAuth";
 import PasswordInput from "../../../shared/components/PasswordInput";
 
 type RegistrationForm = {
@@ -194,16 +194,16 @@ export default function RegisterPage() {
     useState<ValidateInvitationResponse | null>(null);
 
   // Validate invitation independently of the form submission.
-  useEffect(() => {
-    let active = true;
-
-    if (!invitationToken) {
-      setInvitationStatus("valid");
-      return;
-    }
-
-    setInvitationStatus("loading");
+  const [validatedToken, setValidatedToken] = useState(invitationToken);
+  if (validatedToken !== invitationToken) {
+    setValidatedToken(invitationToken);
+    setInvitationStatus(invitationToken ? "loading" : "valid");
     setError("");
+  }
+
+  useEffect(() => {
+    if (!invitationToken) return;
+    let active = true;
 
     validateInvitation(invitationToken)
       .then((response) => {

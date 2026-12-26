@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { CompactSidebarContext } from "./sidebarContext";
 import { NavLink, useLocation } from "react-router-dom";
 
@@ -33,9 +33,11 @@ export default function SidebarGroup({ label, icon, links }: SidebarGroupProps) 
   const compact = useContext(CompactSidebarContext);
   const [expanded, setExpanded] = useState(active);
 
-  useEffect(() => {
+  const [location, setLocation] = useState({ active, key });
+  if (location.active !== active || location.key !== key) {
+    setLocation({ active, key });
     if (active) setExpanded(true);
-  }, [active, key]);
+  }
 
   return (
     <div className="sidebar-group">

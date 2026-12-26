@@ -1,6 +1,6 @@
 
 import type { ReactNode } from "react";
-import { usePermissions } from "../PermissionContext";
+import { usePermissions } from "../usePermissions";
 
 interface PermissionGateProps {
   permission?: string;

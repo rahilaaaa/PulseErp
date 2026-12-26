@@ -1,4 +1,5 @@
 import api from "../../shared/api/axios";
+import { PAGINATION_PAGE_SIZE } from "../../shared/config/pagination";
 
 import type {
   PlatformAdminAccessResponse,
@@ -100,7 +101,7 @@ export async function getPlatformAdminModules(): Promise<
 export async function getPlatformAdminModuleCompanies(
   moduleKey: string,
   page = 1,
-  pageSize = 20,
+  pageSize = PAGINATION_PAGE_SIZE,
 ): Promise<PaginatedResponse<PlatformAdminModuleCompany>> {
   const response = await api.get<
     PaginatedResponse<PlatformAdminModuleCompany>

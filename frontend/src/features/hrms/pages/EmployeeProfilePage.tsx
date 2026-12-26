@@ -4,7 +4,7 @@ import { getEmployee, getManagementOptions, updateEmployee } from "../api";
 import type { HrmsEmployee, ManagementOptions } from "../types";
 import EmployeeForm, { type EmployeeFormValues } from "../components/EmployeeForm";
 import { HrmsFeedback, HrmsHeader, StatusBadge } from "../components/HrmsUi";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 
 const parents = [{ label: "Employees & Organization", to: "/hrms/employees" }];
 
@@ -25,7 +25,11 @@ function EmployeeProfile({ id }: { id?: string }) {
   const [loadError, setLoadError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => { setEditing(canManage && searchParams.get("edit") === "1"); }, [searchParams, canManage]);
+  const [editSource, setEditSource] = useState({ searchParams, canManage });
+  if (editSource.searchParams !== searchParams || editSource.canManage !== canManage) {
+    setEditSource({ searchParams, canManage });
+    setEditing(canManage && searchParams.get("edit") === "1");
+  }
 
   // Detail only by default. Form choices come from the management options when the editor opens.
   useEffect(() => {

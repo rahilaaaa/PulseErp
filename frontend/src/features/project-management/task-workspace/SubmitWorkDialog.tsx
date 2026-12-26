@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 import { addSubmissionFile, addSubmissionLink, createTaskSubmissionDraft, removeSubmissionFile,
   removeSubmissionLink, submitTaskSubmission, updateTaskSubmission } from "../api";
 import type { EvidenceType, SubmissionPolicySnapshot, TaskSubmission } from "../types";

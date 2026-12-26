@@ -44,6 +44,13 @@ function formatDate(value: string) {
 export default function CompanyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const companyId = Number(id);
+  if (!Number.isInteger(companyId) || companyId <= 0) {
+    return <div className="pa-alert pa-alert-error">Invalid company ID.</div>;
+  }
+  return <CompanyDetail key={companyId} companyId={companyId} />;
+}
+
+function CompanyDetail({ companyId }: { companyId: number }) {
 
   const [company, setCompany] =
     useState<PlatformAdminCompanyDetail | null>(null);
@@ -61,44 +68,40 @@ export default function CompanyDetailPage() {
   const [confirmAction, setConfirmAction] =
     useState<StatusAction>(null);
 
-  const loadCompany = useCallback(async () => {
-    if (!Number.isInteger(companyId) || companyId <= 0) {
-      setError("Invalid company ID.");
-      setLoading(false);
-      return;
-    }
+  const loadCompany = useCallback((isCurrent: () => boolean = () => true) => {
+    return getPlatformAdminCompany(companyId)
+      .then((result) => {
+        if (!isCurrent()) return;
+        setError("");
+        setCompany(result);
 
-    setLoading(true);
-    setError("");
-
-    try {
-      const result = await getPlatformAdminCompany(companyId);
-
-      setCompany(result);
-
-      setForm({
-        name: result.name ?? "",
-        industry: result.industry ?? "",
-        company_size: result.company_size ?? "",
-        business_email: result.business_email ?? "",
-        phone: result.phone ?? "",
-        address_line_1: result.address_line_1 ?? "",
-        address_line_2: result.address_line_2 ?? "",
-        city: result.city ?? "",
-        state: result.state ?? "",
-        postal_code: result.postal_code ?? "",
-        country: result.country ?? "",
-        website: result.website ?? "",
+        setForm({
+          name: result.name ?? "",
+          industry: result.industry ?? "",
+          company_size: result.company_size ?? "",
+          business_email: result.business_email ?? "",
+          phone: result.phone ?? "",
+          address_line_1: result.address_line_1 ?? "",
+          address_line_2: result.address_line_2 ?? "",
+          city: result.city ?? "",
+          state: result.state ?? "",
+          postal_code: result.postal_code ?? "",
+          country: result.country ?? "",
+          website: result.website ?? "",
+        });
+      }).catch(() => {
+        if (!isCurrent()) return;
+        setError("Unable to load company details.");
+      }).finally(() => {
+        if (!isCurrent()) return;
+        setLoading(false);
       });
-    } catch {
-      setError("Unable to load company details.");
-    } finally {
-      setLoading(false);
-    }
   }, [companyId]);
 
   useEffect(() => {
-    void loadCompany();
+    let active = true;
+    void loadCompany(() => active);
+    return () => { active = false; };
   }, [loadCompany]);
 
   function updateField(field: keyof EditableFields, value: string) {
@@ -183,7 +186,7 @@ export default function CompanyDetailPage() {
 
         <button
           className="pa-button pa-button-secondary"
-          onClick={() => void loadCompany()}
+          onClick={() => { setLoading(true); setError(""); void loadCompany(); }}
         >
           Retry
         </button>

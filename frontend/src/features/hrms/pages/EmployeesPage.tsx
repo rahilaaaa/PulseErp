@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import PaginatedRows from "../../../shared/components/PaginatedRows";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { createDepartment, createDesignation, createEmployee, getDepartments, getDesignations, getEligibleMemberships, getEmployees, getManagementOptions } from "../api";
 import type { EligibleMembership, HrmsEmployee, HrmsLookup, ManagementOptions } from "../types";
 import EmployeeForm, { type EmployeeFormValues } from "../components/EmployeeForm";
 import { HrmsFeedback, HrmsHeader, HrmsTable, StatusBadge } from "../components/HrmsUi";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
 
 const EMPTY_CHOICES: ManagementOptions = { departments: [], designations: [], reporting_managers: [] };
 
@@ -13,7 +14,9 @@ export default function EmployeesPage() {
   // The directory needs employee read. Without it the page still supports adding employees from the options list.
   const canReadDirectory = hasAnyPermission(["hrms.employee.view_team", "hrms.employee.view_all", "hrms.employee.view"]);
   const canManageEmployees = hasPermission("hrms.employee.manage");
-  const canViewLookups = hasPermission("hrms.department.view") || hasPermission("hrms.designation.view");
+  const canViewDepartments = hasPermission("hrms.department.view");
+  const canViewDesignations = hasPermission("hrms.designation.view");
+  const canViewLookups = canViewDepartments || canViewDesignations;
   const canManageDepartments = hasPermission("hrms.department.manage");
   const canManageDesignations = hasPermission("hrms.designation.manage");
   const [employees, setEmployees] = useState<HrmsEmployee[]>([]);
@@ -33,18 +36,24 @@ export default function EmployeesPage() {
     .some((value) => value?.toLowerCase().includes(query)));
 
   // Each lookup is requested only when its own grant is held; eligible memberships need employee management.
-  const load = async () => {
-    const [people, deps, roles, eligible, options] = await Promise.all([
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.all([
       canReadDirectory ? getEmployees() : Promise.resolve([] as HrmsEmployee[]),
-      hasPermission("hrms.department.view") ? getDepartments() : Promise.resolve([] as HrmsLookup[]),
-      hasPermission("hrms.designation.view") ? getDesignations() : Promise.resolve([] as HrmsLookup[]),
+      canViewDepartments ? getDepartments() : Promise.resolve([] as HrmsLookup[]),
+      canViewDesignations ? getDesignations() : Promise.resolve([] as HrmsLookup[]),
       canManageEmployees ? getEligibleMemberships() : Promise.resolve([] as EligibleMembership[]),
       canManageEmployees ? getManagementOptions() : Promise.resolve(EMPTY_CHOICES),
-    ]);
-    setEmployees(people); setDepartments(deps); setDesignations(roles); setMemberships(eligible); setChoices(options);
-    setLoaded(true);
-  };
-  useEffect(() => { void load().catch(() => setError("Unable to load employees.")); }, []);
+    ]).then(([people, deps, roles, eligible, options]) => {
+      if (!isCurrent()) return;
+      setError("");
+      setEmployees(people); setDepartments(deps); setDesignations(roles); setMemberships(eligible); setChoices(options);
+      setLoaded(true);
+    }), [canReadDirectory, canViewDepartments, canViewDesignations, canManageEmployees]);
+  useEffect(() => {
+    let active = true;
+    void load(() => active).catch(() => { if (active) setError("Unable to load employees."); });
+    return () => { active = false; };
+  }, [load]);
   const addDepartment = async () => { if (!departmentName.trim()) return; try { await createDepartment(departmentName.trim()); setDepartmentName(""); await load(); } catch { setError("Unable to save department."); } };
   const addDesignation = async () => { if (!designationName.trim()) return; try { await createDesignation(designationName.trim()); setDesignationName(""); await load(); } catch { setError("Unable to save designation."); } };
 
@@ -82,7 +91,7 @@ export default function EmployeesPage() {
     {error && <HrmsFeedback kind="error">{error}</HrmsFeedback>}
     {canReadDirectory ? <HrmsTable title="Employee directory" loading={!loaded && !error} error={error}
       empty={!visible.length && (query ? "No employees match your search." : "No employees yet.")}
-      controls={<label>Search employees<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, ID, or department" /></label>}><thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Joining date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visible.map((employee) => <tr key={employee.id}><td>{employee.employee_number}</td><td>{employee.first_name} {employee.last_name}</td><td>{employee.department_name || "—"}</td><td>{employee.designation_name || "—"}</td><td>{employee.joining_date}</td><td><StatusBadge status={employee.employment_status} /></td><td><div className="hrms-actions"><Link to={`/hrms/employees/${employee.id}`}>View</Link>{canManageEmployees && <Link to={`/hrms/employees/${employee.id}?edit=1`}>Edit</Link>}</div></td></tr>)}</tbody></HrmsTable> : <section className="hrms-card"><p>The employee directory needs employee read access. You can still add employees.</p></section>}
+      controls={<label>Search employees<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, ID, or department" /></label>}><thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Joining date</th><th>Status</th><th>Actions</th></tr></thead><PaginatedRows><tbody>{visible.map((employee) => <tr key={employee.id}><td>{employee.employee_number}</td><td>{employee.first_name} {employee.last_name}</td><td>{employee.department_name || "—"}</td><td>{employee.designation_name || "—"}</td><td>{employee.joining_date}</td><td><StatusBadge status={employee.employment_status} /></td><td><div className="hrms-actions"><Link to={`/hrms/employees/${employee.id}`}>View</Link>{canManageEmployees && <Link to={`/hrms/employees/${employee.id}?edit=1`}>Edit</Link>}</div></td></tr>)}</tbody></PaginatedRows></HrmsTable> : <section className="hrms-card"><p>The employee directory needs employee read access. You can still add employees.</p></section>}
     {canViewLookups && <div className="hrms-widgets">
       {hasPermission("hrms.department.view") && <section className="hrms-card">
         <h2>Departments</h2>

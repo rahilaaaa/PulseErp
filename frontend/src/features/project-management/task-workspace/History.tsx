@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TaskComment } from "../types";
 import { base, dateTime, useRead, type EventRow, type Result, type Section, type Version } from "./client";
-import { CommentRow, Dialog, Loading, ReviewOverlay, VersionLink, VersionRow } from "./shared";
+import { CommentRow, Dialog, FileRow, Loading, ReviewOverlay, VersionLink, VersionRow } from "./shared";
 
 const filters = {
   submissions: ["status", "page"],
@@ -18,6 +18,7 @@ const hints = { submissions: "Work description", reviews: "Feedback", comments: 
 function EventDrawer({ taskId, target, close }: { taskId: string; target: string; close: () => void }) {
   const read = useRead<EventRow>(base(taskId) + "activity/" + target + "/");
   const event = read.data;
+  const evidence = !!(event?.note || event?.files?.length || event?.links?.length);
   return <Dialog title={event?.label || "Activity details"} close={close} variant="tw-drawer">
     <div className="tw-body">
       {!event ? <Loading {...read} /> : <>
@@ -26,12 +27,17 @@ function EventDrawer({ taskId, target, close }: { taskId: string; target: string
           <dt>When</dt><dd><time dateTime={event.timestamp}>{dateTime(event.timestamp)}</time></dd>
           {event.version && <><dt>Version</dt><dd>{event.version}</dd></>}
         </dl>
+        {event.note && <><h3>{event.note[0]}</h3><p className="tw-text">{event.note[1]}</p></>}
+        {!!event.files?.length && <><h3>Files</h3>
+          {event.files.map(file => <FileRow key={file.id} file={file} comment={event.source === "comment"} />)}</>}
+        {!!event.links?.length && <><h3>Links</h3>{event.links.map(url =>
+          <p key={url}><a className="tw-link" href={url} target="_blank" rel="noreferrer noopener">{url}</a></p>)}</>}
         {event.fields?.length ? <div className="tw-scroll" role="region" tabIndex={0} aria-label="Recorded changes">
           <table className="tw-table">
             <thead><tr><th scope="col">Field</th><th scope="col">Previous</th><th scope="col">New</th></tr></thead>
             <tbody>{event.fields.map(([name, before, after]) =>
               <tr key={name}><th scope="row">{name}</th><td>{before ?? "Not recorded"}</td><td>{after ?? "Not recorded"}</td></tr>)}</tbody>
-          </table></div> : <p className="tw-muted">No further details were recorded for this event.</p>}
+          </table></div> : !evidence && <p className="tw-muted">No further details were recorded for this event.</p>}
         {event.submission && event.version && <p><VersionLink taskId={taskId} id={event.submission}>Open version {event.version}</VersionLink></p>}
       </>}
     </div>

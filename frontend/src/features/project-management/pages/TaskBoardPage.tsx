@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../../../shared/components/PageHeader";
-import { usePermissions } from "../../authorization/PermissionContext";
+import { usePermissions } from "../../authorization/usePermissions";
+import { PAGINATION_PAGE_SIZE } from "../../../shared/config/pagination";
 import { getTasks, startTask } from "../api";
 import type { Task, TaskPage, TaskStatus } from "../types";
 import "../project-management.css";
@@ -25,14 +26,14 @@ export default function TaskBoardPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   async function refresh() {
-    const result = await getTasks({ search, priority, page_size: "100", ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) });
+    const result = await getTasks({ search, priority, page_size: String(PAGINATION_PAGE_SIZE), ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) });
     setPage(result);
     setProjectChoices((existing) => [...new Map([...existing, ...result.results.map((task) => ({ id: task.project_id, name: task.project_name }))].map((row) => [row.id, row])).values()]);
     setAssigneeChoices((existing) => [...new Map([...existing, ...result.results.map((task) => ({ id: String(task.assignee_membership_id), name: task.assignee_name }))].map((row) => [row.id, row])).values()]);
   }
   useEffect(() => {
     let current = true;
-    getTasks({ search, priority, page_size: "100", ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) })
+    getTasks({ search, priority, page_size: String(PAGINATION_PAGE_SIZE), ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) })
       .then((result) => { if (current) { setPage(result); setProjectChoices((existing) => [...new Map([...existing, ...result.results.map((task) => ({ id: task.project_id, name: task.project_name }))].map((row) => [row.id, row])).values()]); setAssigneeChoices((existing) => [...new Map([...existing, ...result.results.map((task) => ({ id: String(task.assignee_membership_id), name: task.assignee_name }))].map((row) => [row.id, row])).values()]); setError(""); } })
       .catch(() => { if (current) setError("The task board could not be loaded for your current permissions."); })
       .finally(() => { if (current) setLoading(false); });
@@ -50,7 +51,7 @@ export default function TaskBoardPage() {
     if (!url) return;
     try {
       const pageNumber = new URL(url, window.location.origin).searchParams.get("page") || "1";
-      setPage(await getTasks({ search, priority, page_size: "100", page: pageNumber, ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) }));
+      setPage(await getTasks({ search, priority, page_size: String(PAGINATION_PAGE_SIZE), page: pageNumber, ...(projectId ? { project_id: projectId } : {}), ...(assigneeId && canFilterAssignees ? { assignee_membership_id: assigneeId } : {}) }));
     } catch { setError("The next board page could not be loaded."); }
   }
 

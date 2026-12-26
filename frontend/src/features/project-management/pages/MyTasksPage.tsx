@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
@@ -7,7 +7,7 @@ import { formatDay, label } from "../format";
 import type { Task, TaskBucket, TaskPage, TaskPageSummary } from "../types";
 import "../project-management.css";
 
-const PAGE_SIZE = 20;
+import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 const buckets: { key: TaskBucket; text: string; count: (summary?: TaskPageSummary) => number | undefined }[] = [
   { key: "all", text: "Assigned", count: (s) => s?.total },
@@ -21,17 +21,17 @@ const buckets: { key: TaskBucket; text: string; count: (summary?: TaskPageSummar
 ];
 
 const sorts = [
+  ["-created_at", "Newest first"],
   ["due_date", "Due date, earliest first"],
   ["-due_date", "Due date, latest first"],
   ["-priority", "Priority, most urgent first"],
-  ["-created_at", "Newest first"],
   ["title", "Title, A to Z"],
   ["status", "Status"],
 ] as const;
 
 type Filters = { bucket: TaskBucket; search: string; priority: string; project_id: string; due_after: string; due_before: string; ordering: string };
 
-const initialFilters: Filters = { bucket: "all", search: "", priority: "", project_id: "", due_after: "", due_before: "", ordering: "due_date" };
+const initialFilters: Filters = { bucket: "all", search: "", priority: "", project_id: "", due_after: "", due_before: "", ordering: "-created_at" };
 
 function queryFor(filters: Filters, page: number): Record<string, string> {
   const params: Record<string, string> = { mine: "true", page_size: String(PAGE_SIZE), page: String(page) };
@@ -42,17 +42,22 @@ function queryFor(filters: Filters, page: number): Record<string, string> {
 export default function MyTasksPage() {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState<TaskPage>();
+  const [loadedData, setResult] = useState<TaskPage>();
   const [projects, setProjects] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const requestKey = useMemo(() => ({ filters, page, reloadKey }), [filters, page, reloadKey]);
+  const [completedRequest, setCompletedRequest] = useState<object | null>(null);
+  const loading = completedRequest !== requestKey;
+  const result = loading || loadError ? undefined : loadedData;
+  const error = loading ? "" : loadError;
+
   useEffect(() => {
+    const { filters, page } = requestKey;
     let current = true;
-    setLoading(true);
     getTasks(queryFor(filters, page))
       .then((data) => {
         if (!current) return;
@@ -61,9 +66,9 @@ export default function MyTasksPage() {
         setProjects((existing) => ({ ...existing, ...Object.fromEntries(data.results.map((task) => [task.project_id, task.project_name])) }));
       })
       .catch(() => { if (current) setError("Your tasks could not be loaded. Check your connection and try again."); })
-      .finally(() => { if (current) setLoading(false); });
+      .finally(() => { if (current) setCompletedRequest(requestKey); });
     return () => { current = false; };
-  }, [filters, page, reloadKey]);
+  }, [requestKey]);
 
   function update(next: Partial<Filters>) {
     setFilters((existing) => ({ ...existing, ...next }));

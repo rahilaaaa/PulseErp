@@ -1,5 +1,7 @@
-import { usePermissions } from "../../authorization/PermissionContext";
-import { useEffect, useState } from "react";
+import PaginatedRows from "../../../shared/components/PaginatedRows";
+import Pagination from "../../../shared/components/Pagination";
+import { usePermissions } from "../../authorization/usePermissions";
+import { useCallback, useEffect, useState } from "react";
 import { createHoliday, createLeaveType, getHolidays, getLeaveRequests, getLeaveTypes, updateLeaveType } from "../api";
 import type { CompanyHoliday, LeaveRequest, LeaveType } from "../types";
 import { HrmsFeedback, HrmsHeader, HrmsTable, StatusBadge } from "../components/HrmsUi";
@@ -7,7 +9,12 @@ import FormDialog from "../../../shared/components/FormDialog";
 import type { FormEvent } from "react";
 import { linkedRowProps, useLinkedRecord } from "../useLinkedRecord";
 
+const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
+
 export default function HrLeavePage() {
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyCount, setHistoryCount] = useState(0);
+
   const { hasPermission } = usePermissions();
   const canViewHolidays = hasPermission("hrms.holiday.view");
   const [requests, setRequests] = useState<LeaveRequest[]>([]); const [types, setTypes] = useState<LeaveType[]>([]); const [holidays, setHolidays] = useState<CompanyHoliday[]>([]);
@@ -17,9 +24,29 @@ export default function HrLeavePage() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
-  const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
-  const load = async () => { try { const [page, leaveTypes, companyHolidays] = await Promise.all([getLeaveRequests(status ? { status } : undefined), getLeaveTypes(), canViewHolidays ? getHolidays() : Promise.resolve([])]); setRequests(page.results); setTypes(leaveTypes); setHolidays(companyHolidays); setLoaded(true); } catch (caught) { setError(messageFrom(caught, "Unable to load leave management data.")); } };
-  useEffect(() => { if (!canViewHolidays) setHolidays([]); void load(); }, [status, canViewHolidays]);
+  const load = useCallback((isCurrent: () => boolean = () => true) =>
+    Promise.all([
+      getLeaveRequests({ ...(status ? { status } : {}), page: String(historyPage) }),
+      getLeaveTypes(),
+      canViewHolidays ? getHolidays() : Promise.resolve([]),
+    ])
+      .then(([page, leaveTypes, companyHolidays]) => {
+        if (!isCurrent()) return;
+        setRequests(page.results); setHistoryCount(page.count);
+        setTypes(leaveTypes);
+        setHolidays(companyHolidays);
+        setLoaded(true);
+        setError("");
+      })
+      .catch((caught: unknown) => {
+        if (isCurrent()) setError(messageFrom(caught, "Unable to load leave management data."));
+      }), [status, canViewHolidays, historyPage]);
+
+  useEffect(() => {
+    let active = true;
+    void load(() => active);
+    return () => { active = false; };
+  }, [load]);
   const addType = async () => { if (!typeName.trim() || !typeAllocation || Number(typeAllocation) < 0) return; try { await createLeaveType({ name: typeName.trim(), annual_allocation: typeAllocation }); setTypeName(""); setTypeAllocation("12"); setSuccess("Leave type added."); await load(); } catch (caught) { setError(messageFrom(caught, "Unable to create leave type.")); } };
   const editAllocation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,7 +74,7 @@ export default function HrLeavePage() {
     <HrmsTable title="Leave requests" loading={!loaded && !error} error={error}
       empty={!requests.length && "No leave requests match this filter."}
       controls={<label>Status <select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></label>}>
-      <thead><tr><th>Employee</th><th>Leave type</th><th>Dates</th><th>Duration</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.employee_name}</td><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody>
+      <thead><tr><th>Employee</th><th>Leave type</th><th>Dates</th><th>Duration</th><th>Status</th></tr></thead><PaginatedRows><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.employee_name}</td><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody></PaginatedRows>
     </HrmsTable>
     <div className="hrms-widgets">
       {hasPermission("hrms.leave.manage") && <section className="hrms-card">
@@ -85,5 +112,6 @@ export default function HrLeavePage() {
         </div>
       </form>
     </FormDialog>}
-  </section>;
+  <Pagination page={historyPage} count={historyCount} onChange={setHistoryPage} label="History" />
+</section>;
 }

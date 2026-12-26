@@ -17,7 +17,7 @@ import type {
 
 import "./PlatformAdminPages.css";
 
-const PAGE_SIZE = 10;
+import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 type StatusFilter = "all" | ModuleLifecycleStatus;
 type RegistrationFilter = "all" | "registered" | "unregistered";

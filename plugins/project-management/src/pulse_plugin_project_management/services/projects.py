@@ -9,6 +9,7 @@ from .. import repositories
 from ..models import Project
 
 
+
 def _permissions(*, actor, company):
     return get_company_permissions(user=actor, company=company)
 

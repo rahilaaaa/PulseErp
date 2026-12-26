@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import "./PlatformAdminPages.css";
 import { Link } from "react-router-dom";
@@ -11,7 +11,7 @@ import type {
   PlatformAdminCompany,
 } from "../types";
 
-const PAGE_SIZE = 20;
+import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, {
@@ -33,7 +33,6 @@ export default function CompaniesPage() {
   const [data, setData] = useState<
     PaginatedResponse<PlatformAdminCompany> | null
   >(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [searchInput, setSearchInput] = useState("");
@@ -44,30 +43,38 @@ export default function CompaniesPage() {
     useState<CompanyListParams["ordering"]>("-created_at");
   const [page, setPage] = useState(1);
 
-  const loadCompanies = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const [retry, setRetry] = useState(0);
+  const request = useMemo(() => ({ page, search, status, industry, ordering, retry }), [page, search, status, industry, ordering, retry]);
+  const [completed, setCompleted] = useState<typeof request | null>(null);
+  const loading = completed !== request;
 
-    try {
-      const result = await getPlatformAdminCompanies({
+  const loadCompanies = useCallback((isCurrent: () => boolean = () => true) => {
+    const { page, search, status, industry, ordering } = request;
+    return getPlatformAdminCompanies({
         page,
         page_size: PAGE_SIZE,
         search,
         status,
         industry,
         ordering,
+      })
+      .then((result) => {
+        if (!isCurrent()) return;
+        setError("");
+        setData(result);
+      }).catch(() => {
+        if (!isCurrent()) return;
+        setError("Unable to load companies. Please try again.");
+      }).finally(() => {
+        if (!isCurrent()) return;
+        setCompleted(request);
       });
-
-      setData(result);
-    } catch {
-      setError("Unable to load companies. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, status, industry, ordering]);
+  }, [request]);
 
   useEffect(() => {
-    void loadCompanies();
+    let active = true;
+    void loadCompanies(() => active);
+    return () => { active = false; };
   }, [loadCompanies]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -165,7 +172,7 @@ export default function CompaniesPage() {
             {error}
             <button
               className="pa-text-button"
-              onClick={() => void loadCompanies()}
+              onClick={() => { setError(""); setRetry((value) => value + 1); }}
             >
               Retry
             </button>

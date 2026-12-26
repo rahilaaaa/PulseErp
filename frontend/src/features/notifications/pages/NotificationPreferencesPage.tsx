@@ -1,10 +1,11 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useEffect, useState } from "react";
 
 import {
   getNotificationPreferences,
   updateNotificationPreferences,
 } from "../api";
-import { useNotifications } from "../NotificationContext";
+import { useNotifications } from "../useNotifications";
 import { MODULE_LABELS } from "../utils";
 
 import type { NotificationPreference } from "../types";
@@ -92,7 +93,7 @@ export default function NotificationPreferencesPage() {
                   <th>Email</th>
                 </tr>
               </thead>
-              <tbody>
+              <PaginatedRows><tbody>
                 {events.map((item) => (
                   <tr key={item.event_type}>
                     <td>
@@ -119,7 +120,7 @@ export default function NotificationPreferencesPage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tbody></PaginatedRows>
             </table>
           </div>
         ))

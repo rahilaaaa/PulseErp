@@ -2,7 +2,7 @@ import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 
 import { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/useAuth";
 import "./OnboardingLayout.css";
 
 export default function OnboardingLayout() {
