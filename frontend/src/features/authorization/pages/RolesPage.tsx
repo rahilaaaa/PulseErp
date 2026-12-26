@@ -1,4 +1,3 @@
-import PaginatedRows from "../../../shared/components/PaginatedRows";
 import ConfirmDialog from "../../../shared/components/ConfirmDialog";
 import {
   useCallback,
@@ -109,7 +108,7 @@ function PermissionMatrix({ items, groupKey, label, selectedPermissionIds, disab
           <th scope="col" className="roles-matrix-resource">Resource</th>
           {matrix.actions.map((action) => <th scope="col" key={action.key}>{action.label}</th>)}
         </tr></thead>
-        <PaginatedRows><tbody>{matrix.resources.map((resource) => (
+        <tbody>{matrix.resources.map((resource) => (
           <tr key={resource.key}>
             <th scope="row" className="roles-matrix-resource">{resource.label}</th>
             {matrix.actions.map((action) => {
@@ -128,7 +127,7 @@ function PermissionMatrix({ items, groupKey, label, selectedPermissionIds, disab
               ) : <td key={action.key} className="roles-matrix-unsupported" aria-label="Not available">—</td>;
             })}
           </tr>
-        ))}</tbody></PaginatedRows>
+        ))}</tbody>
       </table>
     </div>
   );
