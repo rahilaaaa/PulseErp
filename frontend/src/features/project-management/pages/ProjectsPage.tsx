@@ -1,8 +1,10 @@
+import Pagination from "../../../shared/components/Pagination";
 import FormDialog from "../../../shared/components/FormDialog";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "../../../shared/components/PageHeader";
+import { PAGINATION_PAGE_SIZE } from "../../../shared/config/pagination";
 import { usePermissions } from "../../authorization/usePermissions";
 import { createProject, getEligibleProjectMembers, getProjects, getSubmissionPolicies } from "../api";
 import type { EligibleProjectMember, Project, ProjectPage, SubmissionPolicy } from "../types";
@@ -15,6 +17,8 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
   const [page, setPage] = useState<ProjectPage>();
   const [members, setMembers] = useState<EligibleProjectMember[]>([]);
   const [policies, setPolicies] = useState<SubmissionPolicy[]>([]);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -27,7 +31,7 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
     setLoading(true);
     setError("");
     try {
-      const result = await getProjects({ ...(search ? { search } : {}), ...(mineOnly ? { mine: "true" } : {}) });
+      const result = await getProjects({ page: String(pageNumber), page_size: String(PAGINATION_PAGE_SIZE), ...(search ? { search } : {}), ...(mineOnly ? { mine: "true" } : {}) });
       setPage(result);
     } catch {
       setError("Projects could not be loaded. Check your access and try again.");
@@ -38,7 +42,8 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
 
   useEffect(() => {
     let current = true;
-    getProjects(mineOnly ? { mine: "true" } : undefined).then((result) => {
+    setLoading(true);
+    getProjects({ page: String(pageNumber), page_size: String(PAGINATION_PAGE_SIZE), ...(appliedSearch ? { search: appliedSearch } : {}), ...(mineOnly ? { mine: "true" } : {}) }).then((result) => {
       if (current) setPage(result);
     }).catch(() => {
       if (current) setError("Projects could not be loaded. Check your access and try again.");
@@ -46,7 +51,7 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
       if (current) setLoading(false);
     });
     return () => { current = false; };
-  }, [mineOnly]);
+  }, [mineOnly, pageNumber, appliedSearch]);
 
   async function openForm() {
     setError("");
@@ -92,7 +97,7 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
     <PageHeader title={mineOnly ? "My Projects" : "Projects"}
       description={mineOnly ? "Projects where you are the manager or an active member." : "Plan and manage projects for this company."}
       actions={!mineOnly && canCreate ? <button className="pm-primary" onClick={() => void openForm()}>New project</button> : undefined} />
-    <form className="pm-toolbar" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
+    <form className="pm-toolbar" onSubmit={(event) => { event.preventDefault(); setPageNumber(1); setAppliedSearch(search); }}>
       <label>Search projects<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by project name" /></label>
       <button className="pm-secondary" type="submit">Search</button>
     </form>
@@ -106,6 +111,7 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
         </tr>)}</tbody>
       </table>
     </div> : <div className="pm-empty"><h2>No projects yet</h2><p>Projects you can access will appear here.</p></div>}
+    {page && <Pagination page={pageNumber} count={page.count} loading={loading} onChange={setPageNumber} label="Projects" />}
     {showForm && <FormDialog title="Create project" className="pm-dialog" busy={saving} onClose={() => setShowForm(false)}>
       {error && <p className="pm-error" role="alert">{error}</p>}
       <form onSubmit={(event) => void submit(event)}>

@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -174,7 +175,7 @@ function CompanyBilling() {
               <div className="company-billing-card company-billing-table-wrap" role="region" tabIndex={0} aria-label="Payment history">
                 <table className="company-billing-table">
                   <thead><tr><th>Module</th><th>Payment date</th><th>Payment reference</th><th>Amount</th><th>Status</th></tr></thead>
-                  <tbody>{payments.map(({ moduleName, payment }) => <tr key={payment.reference}><td>{moduleName}</td><td>{paymentDate(payment)}</td><td className="company-payment-reference">{payment.reference}</td><td>{formatAmount(payment.amount, payment.currency)}</td><td><span className={statusClass(payment.status)}>{label(payment.status)}</span></td></tr>)}</tbody>
+                  <PaginatedRows><tbody>{payments.map(({ moduleName, payment }) => <tr key={payment.reference}><td>{moduleName}</td><td>{paymentDate(payment)}</td><td className="company-payment-reference">{payment.reference}</td><td>{formatAmount(payment.amount, payment.currency)}</td><td><span className={statusClass(payment.status)}>{label(payment.status)}</span></td></tr>)}</tbody></PaginatedRows>
                 </table>
               </div>
             )}

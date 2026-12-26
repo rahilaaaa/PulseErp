@@ -11,7 +11,7 @@ import type {
   PlatformAdminCompany,
 } from "../types";
 
-const PAGE_SIZE = 20;
+import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, {

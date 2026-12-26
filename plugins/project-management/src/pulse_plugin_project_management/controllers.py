@@ -1,7 +1,6 @@
 import uuid
 
 from rest_framework import status
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -46,12 +45,10 @@ from django.http import FileResponse
 from django.utils.text import get_valid_filename
 from apps.company_modules.permissions import HasInstalledModule
 from apps.memberships.permissions.company_access import HasActiveCompany
+from apps.common.pagination import PulsePageNumberPagination
 
-
-class ProjectPagination(PageNumberPagination):
-    page_size = 25
-    page_size_query_param = "page_size"
-    max_page_size = 100
+class ProjectPagination(PulsePageNumberPagination):
+    pass
 
 
 class ProjectManagementHomeView(APIView):
@@ -84,10 +81,11 @@ class ProjectListCreateView(APIView):
             project_type=request.query_params.get("type", ""),
             mine_only=request.query_params.get("mine", "").lower() == "true",
         )
+
         paginator = ProjectPagination()
         page = paginator.paginate_queryset(projects, request, view=self)
         return paginator.get_paginated_response(ProjectReadSerializer(page, many=True).data)
-
+    
     def post(self, request):
         serializer = ProjectWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

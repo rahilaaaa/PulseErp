@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 
@@ -187,7 +188,7 @@ export default function BillingPage() {
         <div className="pa-table-wrapper" role="region" tabIndex={0} aria-label="Module pricing">
           <table className="pa-table pab-pricing-table">
             <thead><tr><th>Module</th><th>Pricing type</th><th>Monthly</th><th>Yearly</th><th>Action</th></tr></thead>
-            <tbody>
+            <PaginatedRows><tbody>
               {pricing.map((module) => {
                 const draft = drafts[module.module_key];
                 const hasChanges = draft && (draft.requires_subscription !== module.requires_subscription || draft.monthly_price !== (module.monthly_price ?? "") || draft.yearly_price !== (module.yearly_price ?? ""));
@@ -204,7 +205,7 @@ export default function BillingPage() {
                   </tr>
                 );
               })}
-            </tbody>
+            </tbody></PaginatedRows>
           </table>
         </div>
       </section>
@@ -214,14 +215,14 @@ export default function BillingPage() {
         <div className="pa-table-wrapper" role="region" tabIndex={0} aria-label="Subscription overview">
           <table className="pa-table pab-subscription-table">
             <thead><tr><th>Company</th><th>Module</th><th>Billing cycle</th><th>Amount</th><th>Subscription</th><th>Payment</th><th>Expiry</th></tr></thead>
-            <tbody>
+            <PaginatedRows><tbody>
               {subscriptions.length === 0 ? <tr><td colSpan={7} className="pab-empty-cell">No subscription records.</td></tr> : subscriptions.map((subscription) => (
                 <tr key={subscription.id}>
                   <td><strong>{subscription.company_name}</strong></td><td>{subscription.module_name}</td><td>{label(subscription.billing_cycle)}</td><td>{formatPrice(subscription.amount, subscription.currency)}</td>
                   <td><span className={statusClass(subscription.subscription_status)}>{label(subscription.subscription_status)}</span></td><td><span className={statusClass(subscription.payment_status as AdminPaymentStatus)}>{label(subscription.payment_status)}</span></td><td>{subscription.expires_at ? new Date(subscription.expires_at).toLocaleDateString() : "—"}</td>
                 </tr>
               ))}
-            </tbody>
+            </tbody></PaginatedRows>
           </table>
         </div>
       </section>

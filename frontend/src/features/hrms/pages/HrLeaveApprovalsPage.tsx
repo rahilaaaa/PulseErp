@@ -1,3 +1,4 @@
+import Pagination from "../../../shared/components/Pagination";
 import { useCallback, useEffect, useState } from "react";
 import { decideLeaveRequest, getLeaveApprovals, getLeaveApprovalSummary } from "../api";
 import type { LeaveApprovalItem, LeaveApprovalSummary } from "../types";
@@ -20,6 +21,9 @@ const messageFrom = (caught: unknown, fallback: string) => {
 // Decision-only approvals: uses the decision-scoped list and summary (hrms.leave.decide).
 // It never reads general leave history or per-employee balances, and every decision refetches the list.
 export default function HrLeaveApprovalsPage() {
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyCount, setHistoryCount] = useState(0);
+
   const [summary, setSummary] = useState<LeaveApprovalSummary>(EMPTY_SUMMARY);
   const [pending, setPending] = useState<LeaveApprovalItem[]>([]);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
@@ -32,11 +36,11 @@ export default function HrLeaveApprovalsPage() {
   const linkedId = useLinkedRecord("request", loaded);
 
   const load = useCallback((isCurrent: () => boolean = () => true) =>
-    Promise.all([getLeaveApprovalSummary(), getLeaveApprovals({ status: "pending" })])
+    Promise.all([getLeaveApprovalSummary(), getLeaveApprovals({ status: "pending", page: String(historyPage) })])
       .then(([counts, page]) => {
         if (!isCurrent()) return;
         setSummary(counts);
-        setPending(page.results);
+        setPending(page.results); setHistoryCount(page.count);
         setError("");
       })
       .catch((caught: unknown) => {
@@ -44,7 +48,7 @@ export default function HrLeaveApprovalsPage() {
         setPending([]);
         setError(messageFrom(caught, "Unable to load leave approvals."));
       })
-      .finally(() => { if (isCurrent()) setLoaded(true); }), []);
+      .finally(() => { if (isCurrent()) setLoaded(true); }), [historyPage]);
 
   useEffect(() => {
     let active = true;
@@ -136,6 +140,7 @@ export default function HrLeaveApprovalsPage() {
           </div>
         </form>
       </FormDialog>}
-    </section>
+    <Pagination page={historyPage} count={historyCount} onChange={setHistoryPage} label="History" />
+</section>
   );
 }

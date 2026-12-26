@@ -16,6 +16,8 @@ ENV_FILE = BASE_DIR.parent / ".env"
 # cannot keep stale payment credentials after the .env file is updated.
 load_dotenv(ENV_FILE, override=True)
 
+PULSE_PAGINATION_PAGE_SIZE = max(1, int(os.getenv("PULSE_PAGINATION_PAGE_SIZE", "5")))
+
 
 
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
@@ -223,18 +225,18 @@ ASGI_APPLICATION = "config.asgi.application"
 CHANNEL_LAYERS = {
     "default": (
         {"BACKEND": "channels.layers.InMemoryChannelLayer"}
-        if _RUNNING_TESTS
-        else {
-            "BACKEND": "channels_redis.core.RedisChannelLayer",
-            "CONFIG": {
-                "hosts": [{
-                    "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
-                    # Fail fast if Redis is down: clients fall back to polling.
-                    "socket_connect_timeout": 1,
-                    "socket_timeout": 2,
-                }],
-            },
-        }
+        # if _RUNNING_TESTS
+        # else {
+        #     "BACKEND": "channels_redis.core.RedisChannelLayer",
+        #     "CONFIG": {
+        #         "hosts": [{
+        #             "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
+        #             # Fail fast if Redis is down: clients fall back to polling.
+        #             "socket_connect_timeout": 1,
+        #             "socket_timeout": 2,
+        #         }],
+        #     },
+        # }
     ),
 }
 

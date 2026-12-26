@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import PageHeader from "../../../shared/components/PageHeader";
@@ -142,7 +143,7 @@ export default function SubmissionPoliciesPage() {
         Include inactive policies
       </label>
     </div>
-    <div className="pm-table-wrap" role="region" tabIndex={0} aria-label="Submission policies"><table className="pm-table"><thead><tr><th>Policy</th><th>Evidence required</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    <div className="pm-table-wrap" role="region" tabIndex={0} aria-label="Submission policies"><table className="pm-table"><thead><tr><th>Policy</th><th>Evidence required</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead><PaginatedRows><tbody>
       {policies.map((policy) => <tr key={policy.id}><td><strong>{policy.name}</strong><small>{policy.description || `Version ${policy.version}`}</small></td><td>{policy.required_evidence_types.map((type) => types.find((item) => item.value === type)?.label || type).join(", ") || "None"}{policy.requirement_groups.map((group, index) => <small key={index}>One of {group.types.join(" or ")}</small>)}</td><td>{policy.review_required ? `Required · ${policy.reviewer_rule.replaceAll("_", " ")}` : "Not required"}</td><td><span className={`pm-status ${policy.is_active ? "" : "pm-status-cancelled"}`}>{policy.is_company_default ? "Company default" : policy.is_active ? "Active" : "Inactive"}</span></td><td className="pm-policy-actions">
         {canUpdate && <button className="pm-link-button" onClick={() => startEdit(policy)}>Edit</button>}
         {canAssign && policy.is_active && !policy.is_company_default && <button className="pm-link-button" onClick={() => void makeDefault(policy.id)}>Set default</button>}
@@ -150,7 +151,7 @@ export default function SubmissionPoliciesPage() {
         {canDeactivate && policy.is_active && <button className="pm-link-button" disabled={busy} onClick={() => void deactivate(policy)}>Deactivate</button>}
       </td></tr>)}
       {!policies.length && <tr><td colSpan={5}>No submission policies found.</td></tr>}
-    </tbody></table></div>
+    </tbody></PaginatedRows></table></div>
     {editorOpen && <form className="pm-panel pm-policy-editor pm-form" onSubmit={(event) => void save(event)}>
       <div className="pm-panel-heading"><h2>{editing !== null ? "Edit policy" : "Create policy"}</h2><button type="button" className="pm-link-button" onClick={() => { setEditing(null); setEditorOpen(false); setForm(blank); }}>Close</button></div>
       <label>Policy name<input required maxLength={160} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>

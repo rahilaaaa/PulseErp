@@ -1,6 +1,7 @@
 import logging
 
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import ListAPIView
@@ -56,9 +57,11 @@ class WebSocketTicketView(APIView):
 
 class FeedPagination(CursorPagination):
     ordering = ("-created_at", "-id")
-    page_size = 20
-    max_page_size = 50
+    page_size = settings.PULSE_PAGINATION_PAGE_SIZE
+    max_page_size = 25
     page_size_query_param = "page_size"
+
+    
 
 
 class NotificationListView(ListAPIView):

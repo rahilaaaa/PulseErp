@@ -11,7 +11,7 @@ import { formatDay, label } from "../format";
 import type { Paginated, Project, ProjectProgressRow, SubmissionReportRow, TaskBrief, WorkloadRow } from "../types";
 import "../project-management.css";
 
-const PAGE_SIZE = 20;
+import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 type ReportKey = "projects" | "tasks" | "overdue" | "submissions" | "workload";
 
@@ -66,7 +66,7 @@ export default function ReportsPage() {
 
   useEffect(() => {
     let current = true;
-    getProjects({ page_size: "100" })
+    getProjects({ page_size: String(PAGE_SIZE) })
       .then((result) => { if (current) setProjects(result.results); })
       .catch(() => { if (current) setProjects([]); });
     return () => { current = false; };

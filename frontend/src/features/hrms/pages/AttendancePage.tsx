@@ -1,3 +1,4 @@
+import Pagination from "../../../shared/components/Pagination";
 import { useCallback, useEffect, useState } from "react";
 import { checkIn, checkOut, getMyAttendance } from "../api";
 import type { AttendanceRecord } from "../types";
@@ -11,8 +12,12 @@ function formatDuration(seconds: number | null) { if (seconds === null) return "
 const messageFrom = (caught: unknown, fallback: string) => { const data = (caught as { response?: { data?: unknown } }).response?.data; if (!data || typeof data !== "object") return fallback; return Object.entries(data as Record<string, unknown>).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" ") || fallback; };
 
 export default function AttendancePage() {
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyCount, setHistoryCount] = useState(0);
+
   const { hasPermission } = usePermissions();
   const controls = attendanceControls(hasPermission);
+  const [latestRecords, setLatestRecords] = useState<AttendanceRecord[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -22,10 +27,12 @@ export default function AttendancePage() {
 
   // History is requested only with a personal read grant.
   const loadHistory = useCallback((isCurrent: () => boolean = () => true) =>
-    getMyAttendance()
-      .then(({ results }) => {
+    getMyAttendance({ page: String(historyPage) })
+      .then(({ results, count }) => {
+        setHistoryCount(count);
         if (!isCurrent()) return;
         setRecords(results);
+        if (historyPage === 1) setLatestRecords(results);
         setLoaded(true);
       })
       .catch((caught: unknown) => {
@@ -34,7 +41,7 @@ export default function AttendancePage() {
         setError(status === 404
           ? "No employee record is linked to your membership. Ask HR to link you before using attendance."
           : messageFrom(caught, "Unable to load attendance."));
-      }), [setError]);
+      }), [setError, historyPage]);
   const { loadHistory: historyAllowed } = controls;
   useEffect(() => {
     if (!historyAllowed) return;
@@ -43,8 +50,8 @@ export default function AttendancePage() {
     return () => { active = false; };
   }, [historyAllowed, loadHistory]);
 
-  const open = controls.loadHistory ? records.find((item) => item.status === "incomplete") : undefined;
-  const today = controls.loadHistory ? records[0] : undefined;
+  const open = controls.loadHistory ? latestRecords.find((item) => item.status === "incomplete") : undefined;
+  const today = controls.loadHistory ? latestRecords[0] : undefined;
   const states = attendanceButtonStates({ controls, historyLoaded: !historyAllowed || loaded, hasOpenRecord: Boolean(open), busy });
 
   // Each control runs its own action. The response carries only the time of that action for callers without read access.
@@ -81,5 +88,6 @@ export default function AttendancePage() {
     {controls.loadHistory && <HrmsTable title="Attendance history" loading={!loaded && !error} error={error} empty={!records.length && "No attendance records yet."}>
       <thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Status</th></tr></thead><tbody>{records.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.attendance_date}</td><td>{new Date(item.check_in_at).toLocaleString()}</td><td>{item.check_out_at ? new Date(item.check_out_at).toLocaleString() : "—"}</td><td>{formatDuration(item.worked_duration_seconds)}</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody>
     </HrmsTable>}
-  </section>;
+  <Pagination page={historyPage} count={historyCount} onChange={setHistoryPage} label="History" />
+</section>;
 }

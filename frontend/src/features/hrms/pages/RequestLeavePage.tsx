@@ -1,3 +1,4 @@
+import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useEffect, useState } from "react";
 import { getLeaveReportingManagers, getLeaveRequestOptions } from "../api";
 import type { LeaveReportingManager, LeaveRequestOptions } from "../types";
@@ -51,7 +52,7 @@ export default function RequestLeavePage() {
       {options.leave_types.length === 0 && <HrmsFeedback>No active leave types are configured for this company.</HrmsFeedback>}
       <HrmsTable title="Your available balance" loading={false} error="" empty={!balances.length && "No leave balance is available yet."}>
         <thead><tr><th>Leave type</th><th>Available days</th></tr></thead>
-        <tbody>{balances.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.available}</td></tr>)}</tbody>
+        <PaginatedRows><tbody>{balances.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.available}</td></tr>)}</tbody></PaginatedRows>
       </HrmsTable>
       <LeaveRequestForm
         types={options.leave_types}
