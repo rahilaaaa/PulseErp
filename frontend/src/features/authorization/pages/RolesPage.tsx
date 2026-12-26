@@ -20,7 +20,6 @@ import { getCompanyMembers, updateCompanyMember } from "../../members/api/member
 import { usePermissions } from "../usePermissions";
 import { roleEditControls } from "../roleEditRules";
 import { getPermissionSections } from "../permissionSections";
-import { getPermissionSections } from "../permissionSections";
 import type { CompanyRole, Permission } from "../types";
 import type { CompanyMember } from "../../members/types/memberships";
 
@@ -735,33 +734,18 @@ export default function RolesPage() {
                   )}
 
                   {permissionSections.length === 0 ? (
-                  {permissionSections.length === 0 ? (
                     <div className="roles-empty-state"><p>No permissions match your search.</p></div>
                   ) : (
                     <div className="roles-permission-groups">
                       {permissionSections.map((section) => {
                         const items = section.items;
                         const selectedCount = items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
-                      {permissionSections.map((section) => {
-                        const items = section.items;
-                        const selectedCount = items.filter((permission) => selectedPermissionIds.includes(permission.id)).length;
                         return (
-                          <section className="roles-permission-category" key={section.key} aria-label={section.label}>
                           <section className="roles-permission-category" key={section.key} aria-label={section.label}>
                             <div className="roles-category-header">
                               <h4 className="roles-category-title">{section.label}</h4>
                               <span className="roles-category-count">{selectedCount} / {items.length}</span>
-                              <h4 className="roles-category-title">{section.label}</h4>
-                              <span className="roles-category-count">{selectedCount} / {items.length}</span>
                             </div>
-                            <PermissionMatrix
-                              items={items}
-                              groupKey={section.key}
-                              label={section.label}
-                              selectedPermissionIds={selectedPermissionIds}
-                              disabled={!canEditPermissions || selectedRole.is_protected || saving}
-                              onToggle={togglePermission}
-                            />
                             <PermissionMatrix
                               items={items}
                               groupKey={section.key}
