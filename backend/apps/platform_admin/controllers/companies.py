@@ -5,19 +5,18 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.listing import ListResultsMixin
 from apps.companies.models import Company
 
-from ..pagination import PlatformAdminPagination
 from ..permissions import IsPlatformAdmin
 from ..repositories import get_platform_admin_companies_queryset
 from ..serializers import CompanyDetailSerializer, CompanyListSerializer
 from ..services import set_company_status
 
 
-class PlatformAdminCompanyListView(generics.ListAPIView):
+class PlatformAdminCompanyListView(ListResultsMixin, generics.ListAPIView):
     permission_classes = [IsPlatformAdmin]
     serializer_class = CompanyListSerializer
-    pagination_class = PlatformAdminPagination
 
     def get_queryset(self):
         queryset = get_platform_admin_companies_queryset()

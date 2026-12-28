@@ -80,7 +80,6 @@
   .pm-evidence-row > span:first-child { flex: 1 1 12rem; }
   .pm-submission-history, .pm-facts, .pm-panel, .pa-panel, .profile-overview { overflow-wrap: anywhere; }
   .pm-progress span { background: var(--primary); }
-  .pm-pagination { justify-content: flex-end; font-variant-numeric: tabular-nums; }
   .pm-calendar-muted { opacity: 1; }
   .pm-calendar-today .pm-calendar-date { background: var(--primary); color: var(--primary-foreground); }
   .pm-calendar-filters input, .pm-calendar-filters select { width: 100%; }

@@ -45,10 +45,7 @@ from django.http import FileResponse
 from django.utils.text import get_valid_filename
 from apps.company_modules.permissions import HasInstalledModule
 from apps.memberships.permissions.company_access import HasActiveCompany
-from apps.common.pagination import PulsePageNumberPagination
-
-class ProjectPagination(PulsePageNumberPagination):
-    pass
+from apps.common.listing import list_response
 
 
 class ProjectManagementHomeView(APIView):
@@ -82,9 +79,7 @@ class ProjectListCreateView(APIView):
             mine_only=request.query_params.get("mine", "").lower() == "true",
         )
 
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(projects, request, view=self)
-        return paginator.get_paginated_response(ProjectReadSerializer(page, many=True).data)
+        return list_response(ProjectReadSerializer(projects, many=True).data)
     
     def post(self, request):
         serializer = ProjectWriteSerializer(data=request.data)
@@ -237,11 +232,7 @@ class TaskListCreateView(APIView):
             bucket=request.query_params.get("bucket", ""),
             ordering=request.query_params.get("ordering", "due_date"),
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(tasks, request, view=self)
-        response = paginator.get_paginated_response(TaskReadSerializer(page, many=True).data)
-        response.data["summary"] = summary
-        return response
+        return list_response(TaskReadSerializer(tasks, many=True).data, summary=summary)
 
     def post(self, request):
         serializer = TaskWriteSerializer(data=request.data)
@@ -344,12 +335,7 @@ class ProjectTasksView(APIView):
         )
         if request.query_params.get("summary_only") == "true":
             return Response(summary)
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(tasks, request, view=self)
-        result = paginator.get_paginated_response(TaskReadSerializer(page, many=True).data)
-        result.data["scope"] = summary["scope"]
-        result.data["summary"] = summary
-        return result
+        return list_response(TaskReadSerializer(tasks, many=True).data, scope=summary["scope"], summary=summary)
 
     def post(self, request, project_id):
         serializer = TaskWriteSerializer(data=request.data)
@@ -686,10 +672,8 @@ class TaskReviewQueueView(APIView):
             company=request.company, actor=request.user, membership=request.company_membership,
             search=request.query_params.get("search", "").strip()[:100], project_id=project_id,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(queryset, request, view=self)
-        data = TaskReviewQueueSerializer(page, many=True, context={"request": request}).data
-        return paginator.get_paginated_response(data)
+        data = TaskReviewQueueSerializer(queryset, many=True, context={"request": request}).data
+        return list_response(data)
 
 
 class SubmissionReviewView(APIView):
@@ -875,10 +859,8 @@ class WorkloadView(APIView):
             scope, project_id=request.query_params.get("project_id", ""),
             due_after=after, due_before=before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(memberships, request, view=self)
-        return paginator.get_paginated_response(
-            monitoring.workload_rows(scope, page, tasks=tasks, projects=projects),
+        return list_response(
+            monitoring.workload_rows(scope, list(memberships), tasks=tasks, projects=projects),
         )
 
 
@@ -894,11 +876,7 @@ class ReportProjectProgressView(APIView):
             scope, project_id=request.query_params.get("project_id", ""),
             status=request.query_params.get("status", ""), due_after=after, due_before=before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(projects, request, view=self)
-        response = paginator.get_paginated_response(monitoring.report_project_rows(scope, page, tasks))
-        response.data["task_scope"] = scope.task_scope
-        return response
+        return list_response(monitoring.report_project_rows(scope, list(projects), tasks), task_scope=scope.task_scope)
 
 
 class ReportTaskStatusView(APIView):
@@ -914,11 +892,7 @@ class ReportTaskStatusView(APIView):
             assignee_id=request.query_params.get("assignee_membership_id", ""),
             due_after=after, due_before=before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(tasks, request, view=self)
-        response = paginator.get_paginated_response([monitoring.task_brief(task) for task in page])
-        response.data["summary"] = summary
-        return response
+        return list_response([monitoring.task_brief(task) for task in tasks], summary=summary)
 
 
 class ReportEmployeeWorkloadView(APIView):
@@ -933,10 +907,8 @@ class ReportEmployeeWorkloadView(APIView):
             scope, project_id=request.query_params.get("project_id", ""),
             due_after=after, due_before=before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(memberships, request, view=self)
-        return paginator.get_paginated_response(
-            monitoring.workload_rows(scope, page, tasks=tasks, projects=projects),
+        return list_response(
+            monitoring.workload_rows(scope, list(memberships), tasks=tasks, projects=projects),
         )
 
 
@@ -952,11 +924,7 @@ class ReportOverdueTasksView(APIView):
             assignee_id=request.query_params.get("assignee_membership_id", ""),
             due_after=after, due_before=before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(tasks, request, view=self)
-        response = paginator.get_paginated_response([monitoring.task_brief(task) for task in page])
-        response.data["summary"] = summary
-        return response
+        return list_response([monitoring.task_brief(task) for task in tasks], summary=summary)
 
 
 class ReportSubmissionsView(APIView):
@@ -974,8 +942,4 @@ class ReportSubmissionsView(APIView):
             state=request.query_params.get("state", ""),
             submitted_after=submitted_after, submitted_before=submitted_before,
         )
-        paginator = ProjectPagination()
-        page = paginator.paginate_queryset(submissions, request, view=self)
-        response = paginator.get_paginated_response([monitoring.submission_row(row) for row in page])
-        response.data["summary"] = summary
-        return response
+        return list_response([monitoring.submission_row(row) for row in submissions], summary=summary)

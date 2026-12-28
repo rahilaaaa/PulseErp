@@ -231,10 +231,12 @@ class MyTasksTests(MonitoringBase):
         self.assertEqual(self.get("tasks/", {"mine": "true", "bucket": "everything"}).status_code, 400)
         self.assertEqual(self.get("tasks/", {"mine": "true", "ordering": "owner; drop table"}).status_code, 400)
 
-    def test_pagination_keeps_the_total(self):
-        response = self.client.get(API + "tasks/", {"mine": "true", "bucket": "open", "page_size": 2})
-        self.assertEqual(response.data["count"], 4)
-        self.assertEqual(len(response.data["results"]), 2)
+    def test_list_returns_every_task(self):
+        for index in range(30):
+            make_task(self.project, self.employee, title=f"Extra {index}", status=Task.Status.TODO)
+        response = self.client.get(API + "tasks/", {"mine": "true", "bucket": "open"})
+        self.assertEqual(response.data["count"], 34)
+        self.assertEqual(len(response.data["results"]), 34)
 
 
 class CalendarTests(MonitoringBase):
@@ -377,11 +379,6 @@ class ReportTests(MonitoringBase):
         self.assertEqual([row["title"] for row in body["results"]], ["Report A"])
         self.assertEqual(body["summary"]["count"], 1)
 
-    def test_overdue_report_is_paginated(self):
-        body = self.client.get(API + "reports/task-status/", {"page_size": 1}).data
-        self.assertEqual(body["count"], 3)
-        self.assertEqual(len(body["results"]), 1)
-
     def test_employee_workload_report_needs_workload_permission(self):
         grant(self.employee, "reports.view")
         self.as_user(self.employee_user, self.acme)
@@ -395,7 +392,7 @@ class ReportTests(MonitoringBase):
     def test_report_queries_do_not_grow_with_rows(self):
         def count_queries():
             with CaptureQueriesContext(connection) as ctx:
-                response = self.get("reports/task-status/", {"page_size": 50})
+                response = self.get("reports/task-status/")
                 self.assertEqual(response.status_code, 200)
             return len(ctx.captured_queries)
 

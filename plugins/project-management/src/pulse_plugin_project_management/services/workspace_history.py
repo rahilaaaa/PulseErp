@@ -1,10 +1,7 @@
-"""Bounded history reads. Every query starts from the visible task."""
-from datetime import datetime
-
-from django.core import signing
+"""History reads. Every query starts from the visible task."""
 from django.db.models import Count, F, Q
 from django.db.models.functions import Coalesce, Substr
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound
 
 from .. import repositories as repo
 from ..models import Task, TaskSubmission, TaskSubmissionAttachment, TaskSubmissionReview
@@ -13,7 +10,6 @@ from ..submission_serializers import (
 )
 from .collaboration import _display_name
 
-LIMIT = 25
 EVENTS = {
     "policy.task_assigned": "Assigned submission policy",
     "reviewer.reassigned": "Changed reviewer",
@@ -175,12 +171,8 @@ def versions(scope, params, reviews):
         rows = rows.filter(version=params["version"])
     prefix = "" if params.get("oldest") else "-"
     rows = rows.order_by(prefix + ("stamp" if reviews else "version"), prefix + "pk")
-    page = params.get("page", 1)
-    offset = (page - 1) * LIMIT
-    count = rows.count()
-    return dict(count=count, results=[version_row(r) for r in rows[offset:offset + LIMIT]],
-                next=str(page + 1) if offset + LIMIT < count else None,
-                previous=str(page - 1) if page > 1 else None)
+    results = [version_row(r) for r in rows]
+    return dict(count=len(results), results=results)
 
 
 def people(scope, params):
@@ -197,59 +189,7 @@ def people(scope, params):
             subject = params.get("subject", subject)
         rows = rows.exclude(pk=subject)
     rows = by_person(rows, "user__", params.get("search", "")).order_by("pk")
-    if params.get("after"):
-        rows = rows.filter(pk__gt=params["after"])
-    batch = list(rows[:21])
-    return dict(results=[dict(id=m.pk, name=_display_name(m)) for m in batch[:20]],
-                next=batch[19].pk if len(batch) > 20 else None)
-
-
-class Window:
-    """Keyset pagination over a fixed number of individually ordered sources."""
-    def __init__(self, scope, kind, params):
-        self.binding = [str(scope.task.pk), scope.member.pk, kind,
-                        sorted([[k, str(v)] for k, v in params.items() if k != "cursor"])]
-        self.reverse = False
-        self.boundary = None
-        if params.get("cursor"):
-            try:
-                binding, self.reverse, stamp, source, pk = signing.loads(
-                    params["cursor"], salt="pm.history", max_age=86400)
-                if binding != self.binding:
-                    raise ValueError
-                self.boundary = datetime.fromisoformat(stamp), source, pk
-            except (ValueError, signing.BadSignature):
-                raise ValidationError({"cursor": "History changed. Reset the filters and try again."})
-        self.ascending = bool(params.get("oldest")) != self.reverse
-
-    def read(self, rows, source):
-        if self.boundary:
-            stamp, rank, pk = self.boundary
-            op = "gt" if self.ascending else "lt"
-            boundary = Q(**{"stamp__" + op: stamp})
-            if source == rank:
-                boundary |= Q(stamp=stamp, **{"pk__" + op: pk})
-            elif (source > rank) == self.ascending:
-                boundary |= Q(stamp=stamp)
-            rows = rows.filter(boundary)
-        prefix = "" if self.ascending else "-"
-        return [(r.stamp, source, r.pk, r) for r in rows.order_by(prefix + "stamp", prefix + "pk")[:LIMIT + 1]]
-
-    def page(self, items):
-        items.sort(key=lambda i: i[:3], reverse=not self.ascending)
-        more = len(items) > LIMIT
-        items = items[:LIMIT]
-        if self.reverse:
-            items.reverse()
-
-        def cursor(reverse):
-            if not items or not (more if reverse == self.reverse else self.boundary):
-                return None
-            stamp, rank, pk, _ = items[0 if reverse else -1]
-            return signing.dumps([self.binding, reverse, stamp.isoformat(), rank, pk],
-                                 salt="pm.history", compress=True)
-
-        return dict(results=[i[3] for i in items], next=cursor(False), previous=cursor(True))
+    return dict(results=[dict(id=m.pk, name=_display_name(m)) for m in rows])
 
 
 def comments(scope, params):
@@ -260,8 +200,10 @@ def comments(scope, params):
         rows = rows.filter(body__icontains=params["search"])
     if "files" in params:
         rows = repo.comments_with_files(rows, params["files"])
-    window = Window(scope, "comments", params)
-    return dict(window.page(window.read(rows.prefetch_related("attachments"), "comment")), count=rows.count())
+    prefix = "" if params.get("oldest") else "-"
+    results = list(rows.prefetch_related("attachments").order_by(prefix + "stamp", prefix + "pk"))
+    return dict(count=len(results), results=results)
+
 
 def event_sources(scope, params):
     scope.require(scope.has("activity.view"))
@@ -297,15 +239,12 @@ def activity(scope, params, source=None, pk=None, context=None):
         row = sources[source].filter(pk=pk).first() if source in sources else None
         if row is None:
             raise NotFound("Event not found.")
-        batch = {"results": [row]}
+        rows = [row]
     else:
-        window = Window(scope, "activity", params)
-        items = []
-        for key, rows in sources.items():
-            items.extend(window.read(rows, key))
-        batch = window.page(items)
-    rows = batch["results"]
-    targets = [r.target_id for r in rows if getattr(r, "target_type", "") == "task_submission"]
+        items = [(r.stamp, key, r.pk, r) for key, found in sources.items() for r in found]
+        items.sort(key=lambda i: i[:3], reverse=not params.get("oldest"))
+        rows = [i[3] for i in items]
+    targets = {r.target_id for r in rows if getattr(r, "target_type", "") == "task_submission"}
     numbers = dict(scope.versions.filter(pk__in=targets).values_list("id", "version")) if targets else {}
     results = []
     for row in rows:
@@ -328,4 +267,4 @@ def activity(scope, params, source=None, pk=None, context=None):
             event["fields"] = fields
             event.update(event_evidence(scope, kind, row, context or {}))
         results.append(event)
-    return results[0] if source else {**batch, "results": results}
+    return results[0] if source else dict(results=results)

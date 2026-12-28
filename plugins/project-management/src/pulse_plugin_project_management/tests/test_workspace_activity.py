@@ -22,25 +22,7 @@ class ActivityTests(WorkspaceFixture):
             ProjectManagementAuditEvent.objects.filter(pk=event.pk).update(created_at=at)
         return event
 
-    def walk(self, membership, **params):
-        """Page to the end and back; return forward ids and backward ids."""
-        forward, pages, cursor = [], [], None
-        while True:
-            data = self.get(membership, "activity/", **params, **({"cursor": cursor} if cursor else {})).data
-            pages.append(data)
-            forward += [(row["source"], row["id"]) for row in data["results"]]
-            cursor = data["next"]
-            if not cursor:
-                break
-        backward = [(row["source"], row["id"]) for row in pages[-1]["results"]]
-        cursor = pages[-1]["previous"]
-        while cursor:
-            data = self.get(membership, "activity/", **params, cursor=cursor).data
-            backward = [(row["source"], row["id"]) for row in data["results"]] + backward
-            cursor = data["previous"]
-        return forward, backward
-
-    def test_equal_timestamps_across_sources_page_without_gaps(self):
+    def test_equal_timestamps_across_sources_have_a_stable_order(self):
         grant(self.manager, "tasks.view_all", "activity.view", "comments.view")
         moment = timezone.now() - timedelta(days=1)
         for i in range(20):
@@ -52,11 +34,11 @@ class ActivityTests(WorkspaceFixture):
                 actor=self.manager, actor_membership_id_snapshot=self.manager.pk)
             TaskComment.objects.filter(pk=comment.pk).update(created_at=moment)
             TaskAssignmentHistory.objects.filter(pk=assignment.pk).update(assigned_at=moment)
-        for params in ({}, {"oldest": "true"}):
-            forward, backward = self.walk(self.manager, **params)
-            self.assertEqual(len(forward), 60, params)
-            self.assertEqual(len(set(forward)), 60, params)
-            self.assertEqual(forward, backward, params)
+        read = lambda **params: [(row["source"], row["id"]) for row in self.get(self.manager, "activity/", **params).data["results"]]
+        newest = read()
+        self.assertEqual(len(set(newest)), 60)
+        self.assertEqual(newest, sorted(newest, reverse=True))
+        self.assertEqual(read(oldest="true"), newest[::-1])
 
     def test_details_use_readable_labels_only(self):
         grant(self.manager, "tasks.view_all", "activity.view", "submissions.view_all")

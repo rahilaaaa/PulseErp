@@ -20,7 +20,7 @@ export interface LeaveReportingManager { id: number; name: string; }
 export interface LeaveApprovalSummary { pending: number; approved: number; rejected: number; }
 export interface EligibleMembership { id: number; user_id: number; email: string; first_name: string; last_name: string; }
 export interface AttendanceRecord { id: number; employee: number; employee_name: string; attendance_date: string; check_in_at: string; check_out_at: string | null; worked_duration_seconds: number | null; status: "present" | "incomplete"; }
-export interface AttendancePage { count: number; next: string | null; previous: string | null; results: AttendanceRecord[]; }
+export interface AttendancePage { count: number; results: AttendanceRecord[]; }
 export interface AttendanceSummary { date: string; present: number; incomplete: number; absent: number | null; absent_available: boolean; total_active_employees: number; }
 export interface LeaveType { id: number; name: string; description: string; is_paid: boolean; annual_allocation: string; requires_approval: boolean; allow_negative_balance: boolean; is_active: boolean; }
 export interface CompanyHoliday { id: number; date: string; name: string; is_active?: boolean; }
@@ -80,7 +80,7 @@ export interface LeaveApprovalItem {
   available_days: string | null;
 }
 
-export interface LeaveApprovalPage { count: number; next: string | null; previous: string | null; results: LeaveApprovalItem[]; }
+export interface LeaveApprovalPage { count: number; results: LeaveApprovalItem[]; }
 
 // Minimal choices for employee create and edit forms (hrms.employee.manage). Active records only.
 export interface ManagementOption {

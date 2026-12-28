@@ -16,8 +16,7 @@ function scopeParams(scope: NotificationScope) {
 export interface NotificationFilters {
   unread?: boolean;
   module?: string;
-  cursor?: string | null;
-  pageSize?: number;
+  limit?: number;
 }
 
 export const getNotifications = async (
@@ -29,8 +28,7 @@ export const getNotifications = async (
       ...scopeParams(scope),
       unread: filters.unread ? "true" : undefined,
       module: filters.module || undefined,
-      cursor: filters.cursor || undefined,
-      page_size: filters.pageSize,
+      limit: filters.limit,
     },
   });
   return response.data;

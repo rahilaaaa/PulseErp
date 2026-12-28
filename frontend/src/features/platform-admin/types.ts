@@ -76,16 +76,12 @@ export interface PlatformAdminModuleCompany {
   payment_status: "pending" | "paid" | "failed" | "refunded" | "not_applicable";
 }
 
-export interface PaginatedResponse<T> {
+export interface ListResponse<T> {
   count: number;
-  next: string | null;
-  previous: string | null;
   results: T[];
 }
 
 export interface CompanyListParams {
-  page?: number;
-  page_size?: number;
   search?: string;
   status?: CompanyStatus | "";
   industry?: string;

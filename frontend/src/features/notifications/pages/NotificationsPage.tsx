@@ -16,7 +16,6 @@ export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [module, setModule] = useState("");
   const [items, setItems] = useState<AppNotification[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,20 +23,18 @@ export default function NotificationsPage() {
   if (query.scope !== scope || query.unreadOnly !== unreadOnly || query.module !== module || query.version !== version) {
     setQuery({ scope, unreadOnly, module, version });
     setItems([]);
-    setNextCursor(null);
     setLoading(true);
     setError(null);
   }
 
   const latestRequest = useRef(0);
-  const load = useCallback((cursor: string | null) => {
+  const load = useCallback(() => {
     const request = ++latestRequest.current;
     const isCurrent = () => request === latestRequest.current;
-    return getNotifications(query.scope, { unread: query.unreadOnly, module: query.module, cursor })
+    return getNotifications(query.scope, { unread: query.unreadOnly, module: query.module })
       .then((page) => {
         if (!isCurrent()) return;
-        setItems((current) => (cursor ? [...current, ...page.results] : page.results));
-        setNextCursor(page.next ? new URL(page.next).searchParams.get("cursor") : null);
+        setItems(page.results);
         setError(null);
       })
       .catch(() => { if (isCurrent()) setError("Could not load notifications."); })
@@ -45,7 +42,7 @@ export default function NotificationsPage() {
   }, [query]);
 
   useEffect(() => {
-    void load(null);
+    void load();
     return () => { latestRequest.current += 1; };
   }, [load]);
 
@@ -109,12 +106,6 @@ export default function NotificationsPage() {
         )}
 
         {loading && <p className="notif-empty">Loading…</p>}
-
-        {nextCursor && !loading && (
-          <button type="button" className="management-secondary-button notif-more" onClick={() => { setLoading(true); setError(null); void load(nextCursor); }}>
-            Load more
-          </button>
-        )}
       </div>
     </section>
   );

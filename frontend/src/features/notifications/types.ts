@@ -14,8 +14,6 @@ export interface AppNotification {
 }
 
 export interface NotificationPage {
-  next: string | null;
-  previous: string | null;
   results: AppNotification[];
 }
 

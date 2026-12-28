@@ -1,5 +1,4 @@
 import api from "../../shared/api/axios";
-import { PAGINATION_PAGE_SIZE } from "../../shared/config/pagination";
 
 import type {
   PlatformAdminAccessResponse,
@@ -10,7 +9,7 @@ import type {
   PlatformAdminModuleCompany,
   CompanyListParams,
   CompanyUpdatePayload,
-  PaginatedResponse,
+  ListResponse,
   PlatformAdminModulePricing,
   ModulePricingUpdatePayload,
   PlatformAdminBillingOverview,
@@ -37,8 +36,8 @@ export async function getPlatformAdminOverview(): Promise<PlatformAdminOverview>
 
 export async function getPlatformAdminCompanies(
   params: CompanyListParams = {},
-): Promise<PaginatedResponse<PlatformAdminCompany>> {
-  const response = await api.get<PaginatedResponse<PlatformAdminCompany>>(
+): Promise<ListResponse<PlatformAdminCompany>> {
+  const response = await api.get<ListResponse<PlatformAdminCompany>>(
     "/platform-admin/companies/",
     { params },
   );
@@ -100,17 +99,10 @@ export async function getPlatformAdminModules(): Promise<
 
 export async function getPlatformAdminModuleCompanies(
   moduleKey: string,
-  page = 1,
-  pageSize = PAGINATION_PAGE_SIZE,
-): Promise<PaginatedResponse<PlatformAdminModuleCompany>> {
+): Promise<ListResponse<PlatformAdminModuleCompany>> {
   const response = await api.get<
-    PaginatedResponse<PlatformAdminModuleCompany>
-  >(`/platform-admin/modules/${encodeURIComponent(moduleKey)}/companies/`, {
-    params: {
-      page,
-      page_size: pageSize,
-    },
-  });
+    ListResponse<PlatformAdminModuleCompany>
+  >(`/platform-admin/modules/${encodeURIComponent(moduleKey)}/companies/`);
 
   return response.data;
 }

@@ -1,4 +1,3 @@
-import Pagination from "../../../shared/components/Pagination";
 import { useEffect, useRef, useState } from "react";
 import { correctAttendance, getAttendance, getAttendanceSummary } from "../api";
 import type { AttendanceRecord, AttendanceSummary } from "../types";
@@ -9,8 +8,6 @@ import { usePermissions } from "../../authorization/usePermissions";
 
 export default function HrAttendancePage() {
   const { hasPermission } = usePermissions();
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyCount, setHistoryCount] = useState(0);
   const [records, setRecords] = useState<AttendanceRecord[]>([]); const [summary, setSummary] = useState<AttendanceSummary | null>(null); const [date, setDate] = useState(""); const [error, setError] = useState("");
   const [editing, setEditing] = useState<AttendanceRecord | null>(null);
   const [formError, setFormError] = useState("");
@@ -22,13 +19,13 @@ export default function HrAttendancePage() {
   const load = (selected?: string) => {
     const request = ++latestRequest.current;
     return Promise.all([
-        getAttendance({ page: String(historyPage), ...(selected ? { date_from: selected, date_to: selected } : {}) }),
+        getAttendance(selected ? { date_from: selected, date_to: selected } : undefined),
         getAttendanceSummary(selected),
       ])
       .then(([items, totals]) => {
         if (request !== latestRequest.current) return;
         setError("");
-        setRecords(items.results); setHistoryCount(items.count);
+        setRecords(items.results);
         setSummary(totals);
       }).catch((caught) => {
         if (request !== latestRequest.current) return;
@@ -43,7 +40,7 @@ export default function HrAttendancePage() {
   useEffect(() => {
     void load(date);
     return () => { latestRequest.current += 1; };
-  }, [historyPage]);
+  }, []);
 
   const correct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -96,6 +93,5 @@ export default function HrAttendancePage() {
           <button className="hrms-primary" disabled={saving}>{saving ? "Saving…" : "Save correction"}</button>
         </div>
       </form>
-    </FormDialog>}
-  <Pagination page={historyPage} count={historyCount} onChange={setHistoryPage} label="Attendance" /></section>;
+    </FormDialog>}</section>;
 }

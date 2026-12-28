@@ -40,8 +40,6 @@ export interface EligibleProjectMember {
 
 export interface ProjectPage {
   count: number;
-  next: string | null;
-  previous: string | null;
   results: Project[];
 }
 
@@ -165,10 +163,8 @@ export interface SubmissionReportSummary {
   changes_requested: number;
 }
 
-export interface Paginated<T> {
+export interface ListResponse<T> {
   count: number;
-  next: string | null;
-  previous: string | null;
   results: T[];
 }
 
@@ -254,8 +250,6 @@ export interface TaskSubmission {
 }
 export interface TaskPage {
   count: number;
-  next: string | null;
-  previous: string | null;
   results: Task[];
   summary?: TaskPageSummary;
 }
@@ -298,8 +292,6 @@ export interface ReviewQueueItem {
 }
 export interface ReviewQueuePage {
   count: number;
-  next: string | null;
-  previous: string | null;
   results: ReviewQueueItem[];
 }
 export interface TaskComment {

@@ -7,12 +7,14 @@ from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.listing import ListResultsMixin
+
 from ..models import AttendanceRecord, Employee
 from ..repositories import attendance_records_for
 from ..serializers.attendance import AttendanceCorrectionSerializer, AttendanceSerializer
 from ..services.attendance import attendance_date_for, check_in_employee, check_out_employee, correct_attendance
 from ..services.scope import read_permissions
-from .base import AttendancePagination, HRMSMethodMixin, _employee_scope, _parse_date_filter
+from .base import HRMSMethodMixin, _employee_scope, _parse_date_filter
 
 
 class AttendanceSelfMixin(HRMSMethodMixin):
@@ -54,11 +56,10 @@ class AttendanceCheckOutView(AttendanceSelfMixin, APIView):
             "status": record.status, "check_out_at": record.check_out_at})
 
 
-class AttendanceSelfView(AttendanceSelfMixin, ListAPIView):
+class AttendanceSelfView(ListResultsMixin, AttendanceSelfMixin, ListAPIView):
     permission_map = {"GET": "hrms.attendance.view"}
     permission_any_map = {"GET": ("hrms.attendance.view_own", "hrms.attendance.view")}
     serializer_class = AttendanceSerializer
-    pagination_class = AttendancePagination
 
     def get_queryset(self):
         employee = self.get_self_employee()
@@ -74,11 +75,10 @@ class AttendanceSelfView(AttendanceSelfMixin, ListAPIView):
         return qs
 
 
-class AttendanceListView(HRMSMethodMixin, ListAPIView):
+class AttendanceListView(ListResultsMixin, HRMSMethodMixin, ListAPIView):
     permission_map = {"GET": "hrms.attendance.view"}
     permission_any_map = {"GET": read_permissions("attendance")}
     serializer_class = AttendanceSerializer
-    pagination_class = AttendancePagination
 
     def get_queryset(self):
         qs = attendance_records_for(

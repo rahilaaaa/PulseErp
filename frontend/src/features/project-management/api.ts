@@ -14,7 +14,7 @@ import type {
   TaskActivityEntry,
   TaskComment,
   CalendarResponse,
-  Paginated,
+  ListResponse,
   ProjectProgress,
   ProjectProgressRow,
   SubmissionReportRow,
@@ -93,27 +93,27 @@ export async function getCalendar(params: Record<string, string>) {
 }
 
 export async function getWorkload(params?: Record<string, string>) {
-  return (await api.get<Paginated<WorkloadRow>>(`${base}/workload/`, { params })).data;
+  return (await api.get<ListResponse<WorkloadRow>>(`${base}/workload/`, { params })).data;
 }
 
 export async function getReportProjectProgress(params?: Record<string, string>) {
-  return (await api.get<Paginated<ProjectProgressRow>>(`${base}/reports/project-progress/`, { params })).data;
+  return (await api.get<ListResponse<ProjectProgressRow>>(`${base}/reports/project-progress/`, { params })).data;
 }
 
 export async function getReportTaskStatus(params?: Record<string, string>) {
-  return (await api.get<Paginated<TaskBrief> & { summary: TaskMetrics & { counts: Record<string, number>; total_non_cancelled: number } }>(`${base}/reports/task-status/`, { params })).data;
+  return (await api.get<ListResponse<TaskBrief> & { summary: TaskMetrics & { counts: Record<string, number>; total_non_cancelled: number } }>(`${base}/reports/task-status/`, { params })).data;
 }
 
 export async function getReportEmployeeWorkload(params?: Record<string, string>) {
-  return (await api.get<Paginated<WorkloadRow>>(`${base}/reports/employee-workload/`, { params })).data;
+  return (await api.get<ListResponse<WorkloadRow>>(`${base}/reports/employee-workload/`, { params })).data;
 }
 
 export async function getReportOverdueTasks(params?: Record<string, string>) {
-  return (await api.get<Paginated<TaskBrief> & { summary: { count: number; as_of: string } }>(`${base}/reports/overdue-tasks/`, { params })).data;
+  return (await api.get<ListResponse<TaskBrief> & { summary: { count: number; as_of: string } }>(`${base}/reports/overdue-tasks/`, { params })).data;
 }
 
 export async function getReportSubmissions(params?: Record<string, string>) {
-  return (await api.get<Paginated<SubmissionReportRow> & { summary: SubmissionReportSummary }>(`${base}/reports/submissions/`, { params })).data;
+  return (await api.get<ListResponse<SubmissionReportRow> & { summary: SubmissionReportSummary }>(`${base}/reports/submissions/`, { params })).data;
 }
 
 export async function getTasks(params?: Record<string, string>) {

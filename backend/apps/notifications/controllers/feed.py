@@ -1,14 +1,13 @@
 import logging
 
 from django.shortcuts import get_object_or_404
-from django.conf import settings
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import ListAPIView
-from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.listing import ListResultsMixin
 from apps.memberships.permissions.company_access import HasActiveCompany
 from apps.platform_admin.permissions import IsPlatformAdmin
 
@@ -55,18 +54,8 @@ class WebSocketTicketView(APIView):
         return Response({"ticket": realtime.make_ticket(request.user.id, request.feed_company_id)})
 
 
-class FeedPagination(CursorPagination):
-    ordering = ("-created_at", "-id")
-    page_size = settings.PULSE_PAGINATION_PAGE_SIZE
-    max_page_size = 25
-    page_size_query_param = "page_size"
-
-    
-
-
-class NotificationListView(ListAPIView):
+class NotificationListView(ListResultsMixin, ListAPIView):
     serializer_class = NotificationSerializer
-    pagination_class = FeedPagination
 
     def get_queryset(self):
         feed = feed_for(self.request).select_related("actor")
@@ -75,6 +64,9 @@ class NotificationListView(ListAPIView):
             feed = feed.filter(is_read=False)
         if params.get("module"):
             feed = feed.filter(module_key=params["module"])
+        if params.get("limit"):
+            # The bell asks for only the latest few.
+            feed = feed[:serializers.IntegerField(min_value=1, max_value=100).run_validation(params["limit"])]
         return feed
 
 

@@ -64,7 +64,7 @@ class HRMSAttendanceTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["attendance_date"], "2026-01-02")
 
-    def test_self_history_is_scoped_and_paginated(self):
+    def test_self_history_is_scoped(self):
         record = AttendanceRecord.objects.create(company=self.company, employee=self.employee, check_in_at="2026-01-02T09:00:00Z", attendance_date=date(2026, 1, 2))
         response = self.client.get("/api/plugins/hrms/attendance/me/?date_from=2026-01-01&date_to=2026-01-03")
         self.assertEqual(response.status_code, 200)

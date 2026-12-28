@@ -367,29 +367,6 @@
   background: var(--status-overdue);
 }
 
-.pa-pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding-top: 18px;
-  margin-top: 12px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
-.pa-pagination-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pa-pagination-actions .pa-button {
-  min-height: 34px;
-  padding: 7px 11px;
-}
-
 .pa-state,
 .pa-empty {
   padding: 30px;
@@ -631,11 +608,6 @@
   .pa-filters .pa-select,
   .pa-industry-filter {
     width: 100%;
-  }
-
-  .pa-pagination {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .pa-form-grid,

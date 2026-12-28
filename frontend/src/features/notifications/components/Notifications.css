@@ -288,11 +288,6 @@
   background: var(--color-surface);
 }
 
-.notif-more {
-  display: block;
-  margin: 12px auto;
-}
-
 .notif-pref-group {
   margin-bottom: 18px;
 }

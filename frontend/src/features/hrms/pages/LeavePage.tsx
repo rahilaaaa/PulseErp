@@ -1,5 +1,3 @@
-import Pagination from "../../../shared/components/Pagination";
-import PaginatedRows from "../../../shared/components/PaginatedRows";
 import { useCallback, useEffect, useState } from "react";
 import { cancelLeaveRequest, getLeaveReportingManagers, getLeaveRequests, getLeaveTypes, getMyEmployee, getMyLeaveBalances } from "../api";
 import type { LeaveBalance, LeaveReportingManager, LeaveRequest, LeaveType } from "../types";
@@ -13,9 +11,6 @@ const NO_EMPLOYEE_MESSAGE = "No employee record is linked to your membership. As
 
 // Personal leave page: own balances and own requests. Request controls appear only with hrms.leave.request.
 export default function LeavePage() {
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyCount, setHistoryCount] = useState(0);
-
   const { hasPermission } = usePermissions();
   const canRequest = hasPermission("hrms.leave.request");
   const [types, setTypes] = useState<LeaveType[]>([]);
@@ -30,20 +25,20 @@ export default function LeavePage() {
   const linkedId = useLinkedRecord("request", loaded);
 
   const load = useCallback((isCurrent: () => boolean = () => true) =>
-    Promise.allSettled([getLeaveTypes(), getMyLeaveBalances(), getLeaveRequests({ self: "true", page: String(historyPage) })])
+    Promise.allSettled([getLeaveTypes(), getMyLeaveBalances(), getLeaveRequests({ self: "true" })])
       .then(([typesResult, balancesResult, requestsResult]) => {
         if (!isCurrent()) return;
         setError("");
         if (typesResult.status === "fulfilled") setTypes(typesResult.value);
         if (balancesResult.status === "fulfilled") setBalances(balancesResult.value);
-        if (requestsResult.status === "fulfilled") { setRequests(requestsResult.value.results); setHistoryCount(requestsResult.value.count); }
+        if (requestsResult.status === "fulfilled") setRequests(requestsResult.value.results);
         setLoaded(true);
         const failed = [balancesResult, requestsResult].find((result) => result.status === "rejected");
         if (failed?.status === "rejected") {
           const status = (failed.reason as { response?: { status?: number } }).response?.status;
           setError(status === 404 ? NO_EMPLOYEE_MESSAGE : messageFrom(failed.reason, "Unable to load your leave information."));
         }
-      }), [historyPage]);
+      }), []);
   useEffect(() => {
     let active = true;
     void load(() => active);
@@ -65,7 +60,7 @@ export default function LeavePage() {
     {error && <HrmsFeedback kind="error">{error}</HrmsFeedback>}
     {success && <HrmsFeedback kind="success">{success}</HrmsFeedback>}
     <HrmsTable title="Available balances" loading={!loaded} error={error} empty={!balances.length && "No leave balance is available yet."}>
-      <thead><tr><th>Leave type</th><th>Allocated</th><th>Used</th><th>Pending</th><th>Available</th></tr></thead><PaginatedRows><tbody>{balances.map((item) => <tr key={item.id}><td>{item.leave_type_name}</td><td>{item.allocated_days}</td><td>{item.used_days}</td><td>{item.pending_days}</td><td>{item.available_days}</td></tr>)}</tbody></PaginatedRows>
+      <thead><tr><th>Leave type</th><th>Allocated</th><th>Used</th><th>Pending</th><th>Available</th></tr></thead><tbody>{balances.map((item) => <tr key={item.id}><td>{item.leave_type_name}</td><td>{item.allocated_days}</td><td>{item.used_days}</td><td>{item.pending_days}</td><td>{item.available_days}</td></tr>)}</tbody>
     </HrmsTable>
     {applying && canRequest && <LeaveRequestForm
       types={types}
@@ -78,8 +73,7 @@ export default function LeavePage() {
       onClose={() => setApplying(false)}
     />}
     <HrmsTable title="My requests" loading={!loaded} error={error} empty={!requests.length && "No leave requests yet."}>
-      <thead><tr><th>Type</th><th>Dates</th><th>Duration</th><th>Status</th><th>Comment</th><th>Actions</th></tr></thead><PaginatedRows><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td><td>{item.decision_comment || "—"}</td><td>{item.status === "pending" && (canRequest || hasPermission("hrms.leave.manage")) && <button onClick={() => void cancelLeaveRequest(item.id).then(() => load()).catch((caught) => setError(messageFrom(caught, "Unable to cancel request.")))}>Cancel</button>}</td></tr>)}</tbody></PaginatedRows>
+      <thead><tr><th>Type</th><th>Dates</th><th>Duration</th><th>Status</th><th>Comment</th><th>Actions</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id} {...linkedRowProps(item.id, linkedId)}><td>{item.leave_type_name}</td><td>{item.start_date} – {item.end_date}</td><td>{item.duration}</td><td><StatusBadge status={item.status} /></td><td>{item.decision_comment || "—"}</td><td>{item.status === "pending" && (canRequest || hasPermission("hrms.leave.manage")) && <button onClick={() => void cancelLeaveRequest(item.id).then(() => load()).catch((caught) => setError(messageFrom(caught, "Unable to cancel request.")))}>Cancel</button>}</td></tr>)}</tbody>
     </HrmsTable>
-  <Pagination page={historyPage} count={historyCount} onChange={setHistoryPage} label="History" />
 </section>;
 }

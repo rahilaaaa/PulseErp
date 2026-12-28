@@ -167,12 +167,12 @@ class QueryBudgetTests(APITestCase):
             "overview": ("overview/", {}),
             "project_progress": (f"projects/{project.pk}/progress/", {}),
             "calendar": ("calendar/", {"start": days_from(self.today, -7).isoformat(), "end": days_from(self.today, 20).isoformat()}),
-            "workload": ("workload/", {"page_size": 100}),
-            "report_project_progress": ("reports/project-progress/", {"page_size": 100}),
-            "report_task_status": ("reports/task-status/", {"page_size": 100}),
-            "report_employee_workload": ("reports/employee-workload/", {"page_size": 100}),
-            "report_overdue": ("reports/overdue-tasks/", {"page_size": 100}),
-            "report_submissions": ("reports/submissions/", {"page_size": 100}),
+            "workload": ("workload/", {}),
+            "report_project_progress": ("reports/project-progress/", {}),
+            "report_task_status": ("reports/task-status/", {}),
+            "report_employee_workload": ("reports/employee-workload/", {}),
+            "report_overdue": ("reports/overdue-tasks/", {}),
+            "report_submissions": ("reports/submissions/", {}),
         }
         counts = {}
         for name, (path, params) in paths.items():

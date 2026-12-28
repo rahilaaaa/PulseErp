@@ -51,8 +51,6 @@ export interface EventRow {
 export interface Result<T> {
   results: T[];
   count?: number;
-  next: string | null;
-  previous: string | null;
 }
 
 export const base = (id: string) => "/plugins/project-management/tasks/" + id + "/workspace/";

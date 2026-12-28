@@ -10,7 +10,7 @@ export default function AssignedTasksWidget() {
 
   useEffect(() => {
     let current = true;
-    void getTasks({ mine: "true", bucket: "all", page_size: "5", ordering: "due_date" })
+    void getTasks({ mine: "true", bucket: "all", ordering: "due_date" })
       .then((result) => { if (current) { setData(result); setError(false); } })
       .catch(() => { if (current) setError(true); });
     return () => { current = false; };
@@ -35,7 +35,7 @@ export default function AssignedTasksWidget() {
         <span><strong>{summary.overdue ?? 0}</strong> Overdue</span>
       </div>}
       {data.results.length === 0 ? <div className="dashboard-card dashboard-empty"><p>No tasks are assigned to you.</p></div> :
-        <ul className="dashboard-task-list">{data.results.map((task) => <li key={task.id}>
+        <ul className="dashboard-task-list">{data.results.slice(0, 5).map((task) => <li key={task.id}>
           <Link to={`/projects/tasks/${task.id}`}><strong>{task.title}</strong><small>{task.project_name} · {task.status.replaceAll("_", " ")}{task.due_date ? ` · Due ${task.due_date}` : ""}</small></Link>
         </li>)}</ul>}
     </>}

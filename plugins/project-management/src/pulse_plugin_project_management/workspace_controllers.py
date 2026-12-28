@@ -44,11 +44,11 @@ class WorkspaceHistoryView(WorkspaceView):
     http_method_names = ["get", "head", "options"]
     section = ""
     filters = {
-        "people": {"field", "search", "subject", "after"},
-        "submissions": {"page", "status", "version"},
-        "reviews": {"page", "decision", "version"},
-        "comments": {"cursor", "files"},
-        "activity": {"cursor", "event", "version"},
+        "people": {"field", "search", "subject"},
+        "submissions": {"status", "version"},
+        "reviews": {"decision", "version"},
+        "comments": {"files"},
+        "activity": {"event", "version"},
     }
 
     def get(self, request, task_id, source=None, pk=None):
