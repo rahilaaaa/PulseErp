@@ -19,8 +19,14 @@
   display: flex; flex-direction: column; width: 100%; height: 100dvh; max-height: 100dvh;
   margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
 }
+/* The full page, reached from the sidebar: fills the space below the top bar. */
+.assistant-page-view {
+  display: flex; flex-direction: column; width: min(100%, 56rem); margin: 0 auto;
+  height: calc(100dvh - 65px - 2 * var(--page-padding)); min-height: 24rem;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); overflow: hidden;
+}
 .assistant-header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); }
-.assistant-header h2 { flex: 1; margin: 0; font-size: var(--text-base); }
+.assistant-header :is(h1, h2) { flex: 1; margin: 0; font-size: var(--text-base); }
 .assistant-close { display: grid; place-items: center; width: var(--control-h); height: var(--control-h); border: 0; border-radius: 50%; color: inherit; }
 .assistant-close:hover { background: var(--accent); }
 

@@ -18,7 +18,7 @@ from .test_hrms_leave_approval_flow import API, LeaveFlowFixtures
 class HrmsAssistantTests(AssistantMixin, LeaveFlowFixtures, TestCase):
     def setUp(self):
         super().setUp()
-        self.switch_on(self.company)
+        self.switch_on()
         self.today = timezone.localtime(timezone.now(), ZoneInfo(self.company.timezone)).date()
 
     def allow(self, membership, *codenames):

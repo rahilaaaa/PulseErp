@@ -20,12 +20,10 @@ COMPANY_PER_MINUTE = 100
 
 
 def enabled(ctx):
+    """On for every company unless an administrator switched that company off."""
     if not settings.PULSE_AI_ENABLED:
         return False
-    if settings.PULSE_AI_USERS and ctx.user.pk not in settings.PULSE_AI_USERS:
-        return False
-    access = AICompanyAccess.objects.filter(company_id=ctx.company.pk).first()
-    return access.enabled if access else ctx.company.pk in settings.PULSE_AI_COMPANIES
+    return not AICompanyAccess.objects.filter(company_id=ctx.company.pk, enabled=False).exists()
 
 
 def writes_enabled():

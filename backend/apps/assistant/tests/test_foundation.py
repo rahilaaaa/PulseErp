@@ -9,6 +9,7 @@ from django.test.utils import override_settings
 from django.utils import timezone
 from pulse_plugin_sdk import PluginManifest
 from rest_framework import serializers
+from rest_framework.test import APIClient
 
 from apps.assistant import checks, registry
 from apps.assistant.models import AIAuditLog, AICompanyAccess, AIToolExecution
@@ -27,23 +28,38 @@ from .support import PROVIDER, URL, AssistantCase
 
 
 class SwitchTests(AssistantCase):
-    def test_everything_off_by_default(self):
+    def test_emergency_stop(self):
         grant(self.member, "tasks.view_own")
         with override_settings(PULSE_AI_ENABLED=False):
             client, caps = self.start(self.member)
             self.assertEqual(caps, {"enabled": False})
             self.assertEqual(self.say(client, "x", "hi").status_code, 403)
-        with override_settings(PULSE_AI_COMPANIES=[]):
-            self.assertEqual(self.start(self.member)[1], {"enabled": False})
-        with override_settings(PULSE_AI_USERS=[self.member.user_id + 1]):
-            self.assertEqual(self.start(self.member)[1], {"enabled": False})
 
-    def test_company_access_row_replaces_the_pilot_list(self):
-        AICompanyAccess.objects.create(company_id=self.company.pk, enabled=False)
+    def test_a_new_company_and_user_need_no_setup(self):
+        newcomer = make_membership(make_user("new@assist.test"), make_company("Brand New Co"))
+        self.assertTrue(self.start(newcomer)[1]["enabled"])
+
+    def test_one_company_can_be_switched_off(self):
+        other = make_membership(make_user("other@assist.test"), make_company("Other Co"))
+        client, caps = self.start(self.member)
+        access = AICompanyAccess.objects.create(company_id=self.company.pk, enabled=False)
         self.assertEqual(self.start(self.member)[1], {"enabled": False})
-        AICompanyAccess.objects.update(enabled=True)
-        with override_settings(PULSE_AI_COMPANIES=[]):
-            self.assertTrue(self.start(self.member)[1]["enabled"])
+        self.assertEqual(self.say(client, caps["context"], "hi").status_code, 403)
+        self.assertTrue(self.start(other)[1]["enabled"])
+        access.delete()
+        AICompanyAccess.objects.create(company_id=self.company.pk, monthly_budget_usd=1)
+        self.assertTrue(self.start(self.member)[1]["enabled"], "A budget alone does not switch the company off.")
+
+    def test_only_active_members_of_active_companies(self):
+        client, caps = self.start(self.member)
+        type(self.member).objects.filter(pk=self.member.pk).update(status="suspended")
+        for response in (client.get(URL + "capabilities/"), self.say(client, caps["context"], "hi")):
+            self.assertEqual(response.status_code, 403)
+        type(self.member).objects.filter(pk=self.member.pk).update(status="active")
+        type(self.company).objects.filter(pk=self.company.pk).update(status="suspended")
+        for response in (client.get(URL + "capabilities/"), self.say(client, caps["context"], "hi")):
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(APIClient().get(URL + "capabilities/").status_code, 401)
 
     def test_available_without_project_management_access(self):
         disable_project_management(self.company)
@@ -162,7 +178,6 @@ class ConversationTests(AssistantCase):
         _client, caps = self.start(self.member)
         colleague = make_membership(make_user("ravi@assist.test"), self.company)
         elsewhere = make_membership(self.member.user, make_company("Second Co"))
-        self.switch_on(self.company, elsewhere.company)
         for membership in (colleague, elsewhere):
             response = self.say(self.client_for(membership), caps["context"], "hi")
             self.assertEqual((response.status_code, response.data["code"]), (409, "context_expired"))

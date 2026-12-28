@@ -23,7 +23,7 @@ class ProjectManagementAssistantTests(AssistantMixin, TestCase):
         self.company, self.rival = make_company("Bot Co"), make_company("Rival Co")
         enable_project_management(self.company)
         enable_project_management(self.rival)
-        self.switch_on(self.company)
+        self.switch_on()
         person = lambda name, *codes: (lambda member: (grant(member, *codes), member)[1])(make_membership(make_user(f"{name}@bot.test"), self.company))
         self.own = person("own", "tasks.view_own", "projects.view_own", "submissions.view_own")
         self.lead = person("lead", "tasks.view_own", "tasks.view_project", "projects.view_own", "submissions.review",

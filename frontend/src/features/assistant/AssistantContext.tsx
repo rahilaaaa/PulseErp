@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isAxiosError } from "axios";
+import { useLocation } from "react-router-dom";
 import { usePermissions } from "../authorization/usePermissions";
 import { getCapabilities, sendMessage } from "./api";
 import AssistantPanel from "./AssistantPanel";
 import { failureText } from "./targets";
 import type { Capabilities, Question } from "./types";
-import { AssistantContext, type Assistant, type Entry } from "./useAssistant";
+import { ASSISTANT_PATH, AssistantContext, type Assistant, type Entry } from "./useAssistant";
 
 const OFF: Capabilities = { enabled: false };
 const MAX_ENTRIES = 20;
@@ -16,6 +17,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const access = loading ? null : permissions.join();
   const [loaded, setLoaded] = useState<{ access: string; capabilities: Capabilities } | null>(null);
   const [open, setOpen] = useState(false);
+  const onPage = useLocation().pathname === ASSISTANT_PATH;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -52,7 +54,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
   }, [access, round]);
 
-  const capabilities = loaded && loaded.access === access ? loaded.capabilities : OFF;
+  const ready = loaded !== null && loaded.access === access;
+  const capabilities = ready ? loaded.capabilities : OFF;
 
   const stop = useCallback(() => {
     request.current?.abort();
@@ -100,14 +103,14 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Assistant>(() => ({
-    available: capabilities.enabled, open, entries, pending, error, canRetry: failed !== null,
+    ready, available: capabilities.enabled, open, entries, pending, error, canRetry: failed !== null,
     suggestions: capabilities.enabled ? capabilities.suggestions : [],
     show: () => setOpen(true), hide: () => setOpen(false),
     ask, stop, restart, retry: () => { if (failed) ask(failed.label, failed.question); },
-  }), [capabilities, open, entries, pending, error, failed, ask, stop, restart]);
+  }), [ready, capabilities, open, entries, pending, error, failed, ask, stop, restart]);
 
   return <AssistantContext.Provider value={value}>
     {children}
-    {open && (capabilities.enabled || error) && <AssistantPanel />}
+    {open && !onPage && (capabilities.enabled || error) && <AssistantPanel />}
   </AssistantContext.Provider>;
 }

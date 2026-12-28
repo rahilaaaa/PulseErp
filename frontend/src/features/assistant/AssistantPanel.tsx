@@ -25,16 +25,23 @@ export default function AssistantPanel() {
   useEffect(() => () => { if (opener?.isConnected) opener.focus(); }, [opener]);
 
   if (mobile) return <ModalFrame labelledBy="assistant-title" onClose={hide} dismissOutside={false} className="assistant-dialog">
-    <Conversation onOpen={hide} />
+    <Conversation onOpen={hide} onClose={hide} />
   </ModalFrame>;
   return <aside className="assistant-panel" aria-labelledby="assistant-title"
     onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); hide(); } }}>
-    <Conversation onOpen={() => {}} />
+    <Conversation onClose={hide} />
   </aside>;
 }
 
-function Conversation({ onOpen }: { onOpen: () => void }) {
-  const { available, suggestions, entries, pending, error, canRetry, ask, retry, stop, restart, hide } = useAssistant();
+interface ConversationProps {
+  /** Called when a link is followed. */
+  onOpen?: () => void;
+  /** Without it there is no Close button, as on the Ask Pulse page. */
+  onClose?: () => void;
+}
+
+export function Conversation({ onOpen = () => {}, onClose }: ConversationProps) {
+  const { available, suggestions, entries, pending, error, canRetry, ask, retry, stop, restart } = useAssistant();
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -51,11 +58,11 @@ function Conversation({ onOpen }: { onOpen: () => void }) {
 
   return <>
     <header className="assistant-header">
-      <h2 id="assistant-title">Ask Pulse</h2>
+      {onClose ? <h2 id="assistant-title">Ask Pulse</h2> : <h1 id="assistant-title">Ask Pulse</h1>}
       {entries.length > 0 && <button type="button" className="erp-button" onClick={() => { restart(); input.current?.focus(); }}>New chat</button>}
-      <button type="button" className="assistant-close" aria-label="Close assistant" onClick={hide}>
+      {onClose && <button type="button" className="assistant-close" aria-label="Close assistant" onClick={onClose}>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M5 5l14 14M5 19 19 5" /></svg>
-      </button>
+      </button>}
     </header>
     <div className="assistant-body" role="log" aria-live="polite" aria-label="Conversation">
       {entries.length === 0 && !pending && <div className="assistant-start">

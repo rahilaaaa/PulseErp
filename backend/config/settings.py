@@ -79,15 +79,13 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
-# Pulse assistant. Everything is off unless it is configured here.
+# Pulse assistant. On for every company; one company is switched off in the admin
+# ("Assistant company access"). Set PULSE_AI_ENABLED=false to stop it everywhere.
 def _env_list(name):
     return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
 
 
-PULSE_AI_ENABLED = os.getenv("PULSE_AI_ENABLED", "false").lower() == "true"
-# Companies in the pilot, and optionally only these users in them.
-PULSE_AI_COMPANIES = [int(item) for item in _env_list("PULSE_AI_COMPANIES")]
-PULSE_AI_USERS = [int(item) for item in _env_list("PULSE_AI_USERS")]
+PULSE_AI_ENABLED = os.getenv("PULSE_AI_ENABLED", "true").lower() == "true"
 # Actions such as sending invitations. Keep off until each action is approved.
 PULSE_AI_WRITES = os.getenv("PULSE_AI_WRITES", "false").lower() == "true"
 # Tool names ("pm.my_tasks"), prefixes ("pm") or plugin keys to switch off.

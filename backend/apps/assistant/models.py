@@ -36,10 +36,10 @@ class AIAuditLog(models.Model):
 
 
 class AICompanyAccess(models.Model):
-    """Assistant access for one company. When present it replaces PULSE_AI_COMPANIES for that company."""
+    """Optional limits for one company. Without a row the assistant is on, with the default budget."""
 
     company_id = models.BigIntegerField(unique=True)
-    enabled = models.BooleanField(default=False)
+    enabled = models.BooleanField(default=True)
     monthly_budget_usd = models.DecimalField(max_digits=8, decimal_places=2, default=10)
 
     class Meta:

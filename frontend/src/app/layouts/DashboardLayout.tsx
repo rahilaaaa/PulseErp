@@ -1,5 +1,6 @@
 
 import { CatalogProvider } from "../../features/modules/CatalogProvider";
+import { Fragment } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/useAuth";
@@ -8,6 +9,7 @@ import ProfileDropdown from "../../features/auth/components/ProfileDropdown";
 import NotificationBell from "../../features/notifications/components/NotificationBell";
 import { AssistantProvider } from "../../features/assistant/AssistantContext";
 import AskPulseButton from "../../features/assistant/AskPulseButton";
+import AskPulseLink from "../../features/assistant/AskPulseLink";
 import { NotificationProvider } from "../../features/notifications/NotificationContext";
 import { useCatalog } from "../../features/modules/useCatalog";
 import { hrmsIcon } from "../../features/hrms/navigation";
@@ -64,7 +66,10 @@ function WorkspaceLayout() {
           {!permissionsLoading && (
             <>
               {visible("main").filter((rule) => !rule.module).map((rule) =>
-                <NavLink key={rule.id} aria-label={rule.label} to={rule.path} end={rule.end}><NavIcon name={rule.id} path={rule.icon} /><span>{rule.label}</span></NavLink>)}
+                <Fragment key={rule.id}>
+                  <NavLink aria-label={rule.label} to={rule.path} end={rule.end}><NavIcon name={rule.id} path={rule.icon} /><span>{rule.label}</span></NavLink>
+                  {rule.id === "overview" && <AskPulseLink />}
+                </Fragment>)}
               {personalLinks.map((rule) =>
                 <NavLink key={rule.id} aria-label={rule.label} to={rule.path} end={rule.end}
                   aria-current={rule.id === "my-tasks" && !projectManagement.some((entry) => entry.id === "task-board") && pathname.startsWith("/projects/tasks/") ? "page" : undefined}

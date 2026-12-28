@@ -20,7 +20,13 @@ Updated 28 December 2026. Sections 1–22 describe the design; where the code di
 | 5 Help and release | Built and tested. **The release gate in section 18 is open.** |
 | 6, 7, 8 | Not started. Each needs separate approval. |
 
-**Before anyone uses it:** apply migration `assistant.0002`, set `PULSE_AI_ENABLED=true` and `PULSE_AI_COMPANIES`, and restart. Suggested questions and help work without a provider. Free-text questions also need `PULSE_AI_PROVIDER` (`openai` or `anthropic`), `PULSE_AI_MODEL` and `PULSE_AI_API_KEY`, after the provider is approved (D2, D3).
+**Who has it:** every active member of every active company, with no setup for new companies. Apply the `assistant` migrations and restart. An administrator can switch one company off, or change its budget, under “Assistant company access” in the Django admin, without a restart. **Deploying this makes it live for all companies**, so finish the release gate first.
+
+**Where it is:** an “Ask Pulse” tab in the sidebar opens a full page at `/assistant`. The top-bar button and the Dashboard box use the same conversation.
+
+**Tenant isolation:** `B/assistant/tests/test_isolation.py` runs every tool for a person in two companies and fails if anything from the other company appears. A new tool must be added to it.
+
+**AI provider:** suggested questions and help work without a provider. Once one is set, it applies to every company. Free-text questions also need `PULSE_AI_PROVIDER` (`openai` or `anthropic`), `PULSE_AI_MODEL` and `PULSE_AI_API_KEY`, after the provider is approved (D2, D3).
 
 **To compare models:** `manage.py assistant_eval` checks the 205 made-up questions in `B/assistant/evaluation.txt` without sending anything. Add `--send` to run them against the configured provider.
 
@@ -29,7 +35,8 @@ Updated 28 December 2026. Sections 1–22 describe the design; where the code di
 | Planned | Built | Reason |
 |---|---|---|
 | Usage rows kept 30 days | 31 days | 30 days would lose the first day of a 31-day month from the budget total |
-| Two migrations | One, `0002`, which includes `AICompanyAccess` | Fewer steps; both only add |
+| Pilot lists of companies and users in settings | Removed. On for every company, with an off switch per company | Editing `.env` for each new company does not scale |
+| Two migrations | `0002`, which includes `AICompanyAccess`, and `0003`, which only changes a default | `0003` came with the change above |
 | `test_access_baseline.py` | Same cases inside the Project Management and HRMS assistant tests | They compare against the real screens there |
 | `thread` in the signed context | Left out | Nothing used it |
 | One provider adapter | OpenAI and Anthropic | Needed to compare the two models in D2 |
@@ -452,7 +459,7 @@ The server returns a signed `context` with every answer, and the panel sends it 
 |---|---|---|
 | `AIToolExecution` (exists) | 1 | Add `tool`, `outcome`, `provider`, `model`, `latency_ms`. Index `(company_id, created)` and `(user_id, created)`. Keep 31 days. |
 | `AIAuditLog` (exists) | 1 | Add `tool`, `membership_id`, so a row still makes sense after its execution row is removed. Keep 90 days. |
-| `AICompanyAccess` | 1 (used for wider rollout) | `company_id`, `enabled`, `monthly_budget_usd`. Replaces the company list in settings. |
+| `AICompanyAccess` | 1 (used for wider rollout) | `company_id`, `enabled`, `monthly_budget_usd`. Optional: without a row the company is on, with the default budget. |
 | `AIActionProposal` | 7 | Owner IDs, action, parameters, digest, state, expiry, receipt |
 | `AIConversation`, `AIMessage` | 8, optional | Only if stored history is approved |
 
@@ -553,11 +560,10 @@ Before sending, `privacy.mask` replaces emails, links, dates, numbers, record co
 
 | Setting | Default | Effect |
 |---|---|---|
-| `PULSE_AI_ENABLED` | off | Whole assistant |
+| `PULSE_AI_ENABLED` | on | Emergency stop for the whole assistant |
 | `PULSE_AI_PROVIDER` | empty | Empty means no outside calls; built-in questions still work |
 | `PULSE_AI_WRITES` | off | All actions |
 | `PULSE_AI_DISABLED_TOOLS` | empty | Individual tools or a whole module |
-| `PULSE_AI_COMPANIES`, `PULSE_AI_USERS` | empty | Pilot lists. Empty companies means nobody; empty users means everyone in those companies. |
 
 Changing an environment setting needs a restart. One company can be switched off at once, without a restart, through its `AICompanyAccess` row in the admin.
 
@@ -834,7 +840,7 @@ Phases 0–5 can otherwise run without stopping. An optional small pilot of pers
 - [ ] Emergency stop rehearsed; clean-up task confirmed running.
 - [ ] Browser checklist complete.
 
-**Order:** deploy with everything off → migrate (additive only) → enable for your own users with no provider → enable the provider → pilot company → more companies.
+**Order:** deploy with `PULSE_AI_ENABLED=false` → migrate (additive only) → remove that setting, which turns it on for every company with no provider → enable the provider.
 
 | Problem | Action |
 |---|---|

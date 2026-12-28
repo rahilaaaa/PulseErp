@@ -1,9 +1,14 @@
 import { createContext, useContext } from "react";
 import type { Choice, Question, Turn } from "./types";
 
+export const ASSISTANT_PATH = "/assistant";
+export const CHAT_ICON = "M4 4h16v12H9l-5 4zM8 9h8M8 12h5";
+
 export interface Entry { id: number; question: string; turn: Turn }
 
 export interface Assistant {
+  /** The server has said whether the assistant is available. */
+  ready: boolean;
   available: boolean;
   open: boolean;
   suggestions: Choice[];

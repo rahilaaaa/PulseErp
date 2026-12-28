@@ -15,11 +15,11 @@ PROVIDER = {"PULSE_AI_PROVIDER": "openai", "PULSE_AI_MODEL": "test-model", "PULS
 
 
 class AssistantMixin:
-    """Switches the assistant on for self.company and talks to it over HTTP."""
+    """Talks to the assistant over HTTP, with settings that ignore the local .env."""
 
-    def switch_on(self, *companies, **extra):
+    def switch_on(self, **extra):
         options = {
-            "PULSE_AI_ENABLED": True, "PULSE_AI_COMPANIES": [company.pk for company in companies], "PULSE_AI_USERS": [],
+            "PULSE_AI_ENABLED": True,
             "PULSE_AI_WRITES": False, "PULSE_AI_DISABLED_TOOLS": [], "PULSE_AI_PROVIDER": "", "PULSE_AI_MODEL": "",
             "PULSE_AI_API_KEY": "", **extra,
         }
@@ -64,4 +64,4 @@ class AssistantCase(AssistantMixin, TestCase):
         self.company = make_company("Assist Co")
         enable_project_management(self.company)
         self.member = make_membership(make_user("asha@assist.test"), self.company)
-        self.switch_on(self.company)
+        self.switch_on()
