@@ -4,6 +4,7 @@
 export interface BillingControls {
   canView: boolean;
   canManage: boolean;
+  canCreate: boolean;
 }
 
 // none: no billing permission (route guard denies before this renders).
@@ -16,6 +17,7 @@ export function billingControls(hasPermission: (permission: string) => boolean):
   return {
     canView: hasPermission("billing.view"),
     canManage: hasPermission("billing.manage"),
+    canCreate: hasPermission("billing.create"),
   };
 }
 
@@ -31,7 +33,7 @@ export function shouldLoadBillingHistory(controls: BillingControls): boolean {
   return controls.canView;
 }
 
-// Module checkout uses billing.manage. Subscription lists used to show pending state need billing.view.
+// Module checkout needs billing.create (start) and billing.manage (pay). Subscription lists used to show pending state need billing.view.
 export function canStartCheckout(controls: BillingControls): boolean {
-  return controls.canManage;
+  return controls.canCreate && controls.canManage;
 }

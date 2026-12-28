@@ -40,6 +40,7 @@ SYSTEM_ROLE_DEFINITIONS = {
             "company.settings.update",
             "billing.view",
             "billing.manage",
+            "billing.create",
             "notifications.preferences.manage",
         },
     },

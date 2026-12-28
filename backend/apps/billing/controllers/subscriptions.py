@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from apps.billing.integrations.razorpay import RazorpayGateway
 from apps.billing.models import CompanyModuleSubscription
-from apps.billing.permissions import BILLING_MANAGE, BILLING_VIEW, require_billing_permission
+from apps.billing.permissions import BILLING_CREATE, BILLING_MANAGE, BILLING_VIEW, require_billing_permission
 from apps.billing.serializers import CreateRenewalSerializer, CreateSubscriptionSerializer
 from apps.billing.services.payments import PaymentError, create_renewal_payment_order
 from apps.billing.services.pricing import validate_paid_module_checkout
@@ -66,7 +66,7 @@ class CompanySubscriptionListCreateView(APIView):
         return Response(data)
 
     def post(self, request):
-        require_billing_permission(request, BILLING_MANAGE)
+        require_billing_permission(request, BILLING_CREATE)
 
         serializer = CreateSubscriptionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

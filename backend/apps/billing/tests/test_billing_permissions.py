@@ -14,6 +14,7 @@ VERIFY = "/api/billing/payments/verify/"
 
 VIEW_DENIED = "You do not have permission to view billing."
 MANAGE_DENIED = "You do not have permission to manage billing."
+CREATE_DENIED = "You do not have permission to create subscriptions."
 
 
 def make_company(name):
@@ -74,7 +75,8 @@ class BillingPermissionTestCase(TestCase):
         view_role = make_role(cls.company, "Billing Viewers", ["billing.view"])
         manage_role = make_role(cls.company, "Billing Managers", ["billing.manage"])
         cls.manage_role = manage_role
-        both_role = make_role(cls.company, "Billing Full", ["billing.view", "billing.manage"])
+        create_role = make_role(cls.company, "Billing Creators", ["billing.create"])
+        full_role = make_role(cls.company, "Billing Full", ["billing.view", "billing.create", "billing.manage"])
         none_role = make_role(cls.company, "Operations", ["dashboard.view"])
 
         cls.viewer = make_user("viewer@billing.test")
@@ -84,17 +86,20 @@ class BillingPermissionTestCase(TestCase):
         cls.manager_membership = make_membership(cls.manager, cls.company)
         assign(cls.manager_membership, manage_role)
 
-        cls.both = make_user("both@billing.test")
-        assign(make_membership(cls.both, cls.company), both_role)
+        cls.creator = make_user("creator@billing.test")
+        assign(make_membership(cls.creator, cls.company), create_role)
+
+        cls.full = make_user("full@billing.test")
+        assign(make_membership(cls.full, cls.company), full_role)
 
         cls.no_billing = make_user("operations@billing.test")
         assign(make_membership(cls.no_billing, cls.company), none_role)
 
-        # Holds billing.manage, but only in the other company.
+        # Holds every billing permission, but only in the other company.
         cls.cross_company_user = make_user("cross@billing.test")
         make_membership(cls.cross_company_user, cls.company)
         other_membership = make_membership(cls.cross_company_user, cls.other_company)
-        assign(other_membership, make_role(cls.other_company, "Other Managers", ["billing.manage", "billing.view"]))
+        assign(other_membership, make_role(cls.other_company, "Other Managers", ["billing.view", "billing.create", "billing.manage"]))
 
 
 class BillingReadWriteAuthorizationTests(BillingPermissionTestCase):
@@ -109,7 +114,7 @@ class BillingReadWriteAuthorizationTests(BillingPermissionTestCase):
 
         response = client.post(SUBSCRIPTIONS, {}, format="json")
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["detail"], MANAGE_DENIED)
+        self.assertEqual(response.json()["detail"], CREATE_DENIED)
 
         self.assertEqual(client.post(CREATE_ORDER, {}, format="json").status_code, 403)
         self.assertEqual(client.post(VERIFY, {}, format="json").status_code, 403)
@@ -123,16 +128,31 @@ class BillingReadWriteAuthorizationTests(BillingPermissionTestCase):
         self.assertEqual(history.status_code, 403)
         self.assertEqual(history.json()["detail"], VIEW_DENIED)
 
+        # Starting a subscription needs billing.create.
+        response = client.post(SUBSCRIPTIONS, {}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"], CREATE_DENIED)
+
         # Authorized mutations reach validation (400) or lookup (404), never 403.
-        self.assertEqual(client.post(SUBSCRIPTIONS, {}, format="json").status_code, 400)
         self.assertEqual(client.post(CREATE_ORDER, {}, format="json").status_code, 400)
         self.assertEqual(client.post(VERIFY, {}, format="json").status_code, 400)
         self.assertEqual(client.post(f"{SUBSCRIPTIONS}999999/cancel/", {}, format="json").status_code, 404)
 
-    def test_holder_of_both_permissions_reads_and_mutates(self):
-        client = client_for(self.both, self.company)
+    def test_create_only_starts_subscriptions_but_cannot_view_or_manage(self):
+        client = client_for(self.creator, self.company)
+        self.assertEqual(client.post(SUBSCRIPTIONS, {}, format="json").status_code, 400)
+
+        self.assertEqual(client.get(SUBSCRIPTIONS).status_code, 403)
+        for url in (CREATE_ORDER, VERIFY, f"{SUBSCRIPTIONS}1/cancel/", f"{SUBSCRIPTIONS}1/renew/"):
+            response = client.post(url, {}, format="json")
+            self.assertEqual(response.status_code, 403, url)
+            self.assertEqual(response.json()["detail"], MANAGE_DENIED, url)
+
+    def test_holder_of_all_permissions_reads_and_mutates(self):
+        client = client_for(self.full, self.company)
         self.assertEqual(client.get(SUBSCRIPTIONS).status_code, 200)
         self.assertEqual(client.post(SUBSCRIPTIONS, {}, format="json").status_code, 400)
+        self.assertEqual(client.post(CREATE_ORDER, {}, format="json").status_code, 400)
 
     def test_ordinary_member_is_denied_reads_and_writes(self):
         client = client_for(self.member, self.company)
@@ -161,14 +181,14 @@ class BillingReadWriteAuthorizationTests(BillingPermissionTestCase):
 
     def test_revoking_permission_takes_effect_on_next_request(self):
         client = client_for(self.manager, self.company)
-        self.assertEqual(client.post(SUBSCRIPTIONS, {}, format="json").status_code, 400)
+        self.assertEqual(client.post(CREATE_ORDER, {}, format="json").status_code, 400)
 
         RolePermission.objects.filter(
             role=self.manage_role,
             permission__codename="billing.manage",
         ).delete()
 
-        response = client.post(SUBSCRIPTIONS, {}, format="json")
+        response = client.post(CREATE_ORDER, {}, format="json")
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["detail"], MANAGE_DENIED)
 

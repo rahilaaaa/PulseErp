@@ -8,7 +8,9 @@ const permissions = (...grants) => (permission) => grants.includes(permission);
 const NONE = permissions();
 const VIEW = permissions("billing.view");
 const MANAGE = permissions("billing.manage");
+const CREATE = permissions("billing.create");
 const BOTH = permissions("billing.view", "billing.manage");
+const ALL = permissions("billing.view", "billing.create", "billing.manage");
 
 // Billing navigation: visible with either permission, hidden with neither.
 assert.equal(hasAccess(accessRule("billing"), NONE, [], true), false, "no billing permission hides billing nav");
@@ -25,10 +27,12 @@ assert.equal(hasAccess(accessRule("company-details"), companyDetails, [], true),
 assert.equal(hasAccess(accessRule("company-details"), companyDetails, [], false), false, "Company Details needs an active workspace");
 
 // Controls.
-assert.deepEqual(billingControls(NONE), { canView: false, canManage: false });
-assert.deepEqual(billingControls(VIEW), { canView: true, canManage: false });
-assert.deepEqual(billingControls(MANAGE), { canView: false, canManage: true });
-assert.deepEqual(billingControls(BOTH), { canView: true, canManage: true });
+assert.deepEqual(billingControls(NONE), { canView: false, canManage: false, canCreate: false });
+assert.deepEqual(billingControls(VIEW), { canView: true, canManage: false, canCreate: false });
+assert.deepEqual(billingControls(MANAGE), { canView: false, canManage: true, canCreate: false });
+assert.deepEqual(billingControls(BOTH), { canView: true, canManage: true, canCreate: false });
+assert.deepEqual(billingControls(CREATE), { canView: false, canManage: false, canCreate: true });
+assert.deepEqual(billingControls(ALL), { canView: true, canManage: true, canCreate: true });
 
 // Page modes.
 assert.equal(billingPageMode(billingControls(NONE)), "none");
@@ -42,10 +46,12 @@ assert.equal(shouldLoadBillingHistory(billingControls(VIEW)), true);
 assert.equal(shouldLoadBillingHistory(billingControls(BOTH)), true);
 assert.equal(shouldLoadBillingHistory(billingControls(NONE)), false);
 
-// Checkout needs billing.manage, even for users who can view.
+// Checkout needs billing.create to start the subscription and billing.manage to pay for it.
 assert.equal(canStartCheckout(billingControls(VIEW)), false, "read-only users cannot start checkout");
-assert.equal(canStartCheckout(billingControls(MANAGE)), true, "management-only users can start checkout");
-assert.equal(canStartCheckout(billingControls(BOTH)), true);
+assert.equal(canStartCheckout(billingControls(MANAGE)), false, "management-only users cannot start checkout");
+assert.equal(canStartCheckout(billingControls(CREATE)), false, "create-only users cannot pay");
+assert.equal(canStartCheckout(billingControls(BOTH)), false);
+assert.equal(canStartCheckout(billingControls(ALL)), true);
 assert.equal(canStartCheckout(billingControls(NONE)), false);
 
 console.log("core-authorization-access: all assertions passed");

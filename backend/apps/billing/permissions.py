@@ -5,11 +5,12 @@ from apps.memberships.models import CompanyMembership
 
 BILLING_VIEW = "billing.view"
 BILLING_MANAGE = "billing.manage"
-
+BILLING_CREATE = "billing.create"
 
 BILLING_PERMISSION_MESSAGES = {
     BILLING_VIEW: "You do not have permission to view billing.",
     BILLING_MANAGE: "You do not have permission to manage billing.",
+    BILLING_CREATE: "You do not have permission to create subscriptions.",
 }
 
 
