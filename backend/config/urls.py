@@ -7,6 +7,7 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
 
+    path("api/assistant/", include("apps.assistant.urls")),
     # Pulse Core APIs
     path("api/accounts/", include("apps.accounts.urls")),
     path("api/memberships/", include("apps.memberships.urls")),

@@ -35,10 +35,10 @@ class DelegationConcurrencyTests(TransactionTestCase):
         )
         self.held_role = CompanyRole.objects.create(company=self.company, name="Held", slug="held")
         self.target_role = CompanyRole.objects.create(company=self.company, name="Target", slug="target")
-        self.permission = Permission.objects.create(
-            codename="billing.manage", name="Manage Billing", source=Permission.Source.CORE,
-            module_key="core", is_active=True,
-        )
+        # Migrations create this permission, until another transaction test clears the tables.
+        self.permission, _ = Permission.objects.update_or_create(codename="billing.manage", defaults={
+            "name": "Manage Billing", "source": Permission.Source.CORE, "module_key": "core", "is_active": True,
+        })
         RolePermission.objects.create(role=self.held_role, permission=self.permission)
         MembershipRole.objects.create(membership=self.membership, role=self.held_role)
 

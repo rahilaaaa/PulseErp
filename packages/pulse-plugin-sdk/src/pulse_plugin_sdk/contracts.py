@@ -62,6 +62,9 @@ class PluginManifest:
     # Optional plugin permissions
     permissions: tuple[PluginPermission, ...] = ()
 
+    # Optional module that declares read-only tools and help for the assistant
+    assistant_module: str = ""
+
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.key):
             raise ValueError(
@@ -93,6 +96,9 @@ class PluginManifest:
 
         if not self.url_module.strip():
             raise ValueError("URL module cannot be empty.")
+
+        if not isinstance(self.assistant_module, str):
+            raise TypeError("Assistant module must be a string.")
 
         if not isinstance(self.permissions, tuple):
             raise TypeError("Permissions must be provided as a tuple.")

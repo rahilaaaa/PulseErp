@@ -1,6 +1,7 @@
 import sys
 
 import os
+from decimal import Decimal
 from pathlib import Path
 from dotenv import load_dotenv
 from datetime import timedelta
@@ -72,7 +73,33 @@ CELERY_BEAT_SCHEDULE = {
         # kick is recovered on the next run.
         "schedule": crontab(minute="*"),
     },
+    "assistant-purge-old-records": {
+        "task": "apps.assistant.tasks.purge_assistant_records",
+        "schedule": crontab(hour="3", minute="20"),
+    },
 }
+
+# Pulse assistant. Everything is off unless it is configured here.
+def _env_list(name):
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+PULSE_AI_ENABLED = os.getenv("PULSE_AI_ENABLED", "false").lower() == "true"
+# Companies in the pilot, and optionally only these users in them.
+PULSE_AI_COMPANIES = [int(item) for item in _env_list("PULSE_AI_COMPANIES")]
+PULSE_AI_USERS = [int(item) for item in _env_list("PULSE_AI_USERS")]
+# Actions such as sending invitations. Keep off until each action is approved.
+PULSE_AI_WRITES = os.getenv("PULSE_AI_WRITES", "false").lower() == "true"
+# Tool names ("pm.my_tasks"), prefixes ("pm") or plugin keys to switch off.
+PULSE_AI_DISABLED_TOOLS = _env_list("PULSE_AI_DISABLED_TOOLS")
+# "openai" or "anthropic". Empty means no question ever leaves Pulse.
+PULSE_AI_PROVIDER = os.getenv("PULSE_AI_PROVIDER", "")
+PULSE_AI_MODEL = os.getenv("PULSE_AI_MODEL", "")
+PULSE_AI_API_KEY = os.getenv("PULSE_AI_API_KEY", "")
+# US dollars per million tokens, and per company per month.
+PULSE_AI_INPUT_PRICE = Decimal(os.getenv("PULSE_AI_INPUT_PRICE", "0.10"))
+PULSE_AI_OUTPUT_PRICE = Decimal(os.getenv("PULSE_AI_OUTPUT_PRICE", "0.50"))
+PULSE_AI_MONTHLY_BUDGET = Decimal(os.getenv("PULSE_AI_MONTHLY_BUDGET", "10"))
 
 FRONTEND_URL = os.getenv(
     "FRONTEND_URL",
@@ -138,6 +165,7 @@ CORE_INSTALLED_APPS = [
 
     # Pulse Core applications
     "apps.common.apps.CommonConfig",
+    "apps.assistant.apps.AssistantConfig",
     "apps.accounts.apps.AccountsConfig",
     "apps.companies.apps.CompaniesConfig",
     "apps.memberships.apps.MembershipsConfig",
@@ -328,4 +356,3 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = "accounts.User"
-

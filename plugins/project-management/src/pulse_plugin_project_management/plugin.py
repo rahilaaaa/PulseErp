@@ -66,6 +66,7 @@ class ProjectManagementPlugin:
         ),
         url_prefix="project-management",
         url_module="pulse_plugin_project_management.urls",
+        assistant_module="pulse_plugin_project_management.assistant",
         permissions=tuple(
             PluginPermission(
                 codename=f"project_management.{codename}",

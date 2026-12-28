@@ -484,6 +484,14 @@ def review_queue_visible_to(queryset, *, membership, view_all, view_project):
     return queryset.filter(scope).distinct()
 
 
+def my_submissions(*, company, membership):
+    """Submitted versions of the member's own work."""
+    return TaskSubmission.objects.filter(
+        task__project__company=company, status=TaskSubmission.Status.SUBMITTED,
+        subject_membership_id_snapshot=membership.pk,
+    ).select_related("task__project", "review").order_by("-submitted_at", "-pk")
+
+
 def pending_submission_for_task(*, task):
     return TaskSubmission.objects.filter(
         task=task, status=TaskSubmission.Status.SUBMITTED, review__isnull=True,

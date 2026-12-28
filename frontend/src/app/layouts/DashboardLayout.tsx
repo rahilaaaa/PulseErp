@@ -6,6 +6,8 @@ import { useAuth } from "../../features/auth/useAuth";
 import { usePermissions } from "../../features/authorization/usePermissions";
 import ProfileDropdown from "../../features/auth/components/ProfileDropdown";
 import NotificationBell from "../../features/notifications/components/NotificationBell";
+import { AssistantProvider } from "../../features/assistant/AssistantContext";
+import AskPulseButton from "../../features/assistant/AskPulseButton";
 import { NotificationProvider } from "../../features/notifications/NotificationContext";
 import { useCatalog } from "../../features/modules/useCatalog";
 import { hrmsIcon } from "../../features/hrms/navigation";
@@ -28,7 +30,7 @@ export default function DashboardLayout() {
 }
 
 function WorkspaceLayout() {
-  const { activeCompany, companies } = useAuth();
+  const { user, activeCompany, companies } = useAuth();
 
   const {
     loading: permissionsLoading,
@@ -53,6 +55,7 @@ function WorkspaceLayout() {
   return (
     // Keyed by company: switching company starts a fresh, company-only feed.
     <NotificationProvider key={activeCompany?.id ?? "none"} scope="company">
+      <AssistantProvider key={user?.id}>
       <WorkspaceShell
         identity={canSwitch ? (
           <Link to="/companies" title="Switch workspace">{activeCompany?.name || "Select workspace"} <span aria-hidden="true">&#8645;</span></Link>
@@ -92,8 +95,9 @@ function WorkspaceLayout() {
           )}
         </>}
         account={<NavLink to="/profile" aria-label="My Profile"><NavIcon name="profile" /><span>My Profile</span></NavLink>}
-        utilities={<><NotificationBell /><ProfileDropdown /></>}
+        utilities={<><AskPulseButton /><NotificationBell /><ProfileDropdown /></>}
       />
+      </AssistantProvider>
     </NotificationProvider>
   );
 }
