@@ -27,15 +27,12 @@ class HistoryParams(serializers.Serializer):
     end = serializers.DateField(required=False)
     oldest = serializers.BooleanField(required=False)
     version = serializers.IntegerField(required=False, min_value=1, max_value=2147483647)
-    page = serializers.IntegerField(required=False, min_value=1, max_value=1000000)
-    cursor = serializers.CharField(required=False, max_length=2048)
     status = serializers.ChoiceField(choices=["draft", "submitted"], required=False)
     decision = serializers.ChoiceField(choices=["approved", "changes_requested"], required=False)
     files = serializers.BooleanField(required=False)
     event = serializers.CharField(required=False, max_length=80)
     field = serializers.ChoiceField(choices=["reviewer", "assignee", "policy"], required=False)
     subject = serializers.IntegerField(required=False, min_value=1)
-    after = serializers.IntegerField(required=False, min_value=1, max_value=9223372036854775807)
 
     def validate(self, attrs):
         if attrs.get("start") and attrs.get("end") and attrs["start"] > attrs["end"]:

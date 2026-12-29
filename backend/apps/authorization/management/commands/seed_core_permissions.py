@@ -139,6 +139,15 @@ CORE_PERMISSIONS = [
         "module_key": "core",
         "source": Permission.Source.CORE,
     },
+
+     {
+        "codename": "billing.create",
+        "name": "Create Billing",
+        "description": "Start new module subscriptions.",
+        "module_key": "core",
+        "source": Permission.Source.CORE,
+    },
+  
     {
         "codename": "notifications.preferences.manage",
         "name": "Manage Notification Preferences",

@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TaskComment } from "../types";
 import { base, dateTime, useRead, type EventRow, type Result, type Section, type Version } from "./client";
 import { CommentRow, Dialog, FileRow, Loading, ReviewOverlay, VersionLink, VersionRow } from "./shared";
 
 const filters = {
-  submissions: ["status", "page"],
-  reviews: ["decision", "version", "page"],
-  comments: ["files", "cursor"],
-  activity: ["event", "version", "cursor"],
+  submissions: ["status"],
+  reviews: ["decision", "version"],
+  comments: ["files"],
+  activity: ["event", "version"],
 };
 const common = ["person", "search", "start", "end", "oldest"];
 const names = { submissions: "Submissions", reviews: "Reviews", comments: "Comments", activity: "Activity" };
@@ -54,31 +54,18 @@ export function History({ taskId, section, generation, resume, changed, compose,
   const [search, setSearch] = useState(params.get("search") || "");
   const [person, setPerson] = useState(params.get("person") || "");
   const [showFilters, setShowFilters] = useState(false);
-  const cursor = section === "comments" || section === "activity";
-  const pageKey = cursor ? "cursor" : "page";
   const query = new URLSearchParams();
   for (const key of [...common, ...filters[section]]) {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
-  const applied = [...common, ...filters[section]].filter(key => key !== pageKey && params.get(key)).length;
+  const applied = [...common, ...filters[section]].filter(key => params.get(key)).length;
   const read = useRead<Result<Row>>(base(taskId) + section + "/?" + query, generation);
   const page = read.data;
   const target = params.get("detail");
-  const heading = useRef<HTMLHeadingElement>(null);
-  const paging = useRef(false);
-  useEffect(() => {
-    if (page && paging.current) {
-      heading.current?.focus();
-      heading.current?.scrollIntoView({ block: "start" });
-      paging.current = false;
-    }
-  }, [page]);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
-    if (key !== pageKey && key !== "detail") next.delete(pageKey);
-    if (key === pageKey) paging.current = true;
     if (value) next.set(key, value); else next.delete(key);
     setParams(next);
   }
@@ -86,13 +73,12 @@ export function History({ taskId, section, generation, resume, changed, compose,
     if (search === (params.get("search") || "") && person === (params.get("person") || "")) return;
     const timer = setTimeout(() => {
       const next = new URLSearchParams(params);
-      next.delete(pageKey);
       if (search) next.set("search", search); else next.delete("search");
       if (person) next.set("person", person); else next.delete("person");
       setParams(next, { replace: true });
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, person, params, setParams, pageKey]);
+  }, [search, person, params, setParams]);
 
   function field(key: string) {
     return { value: params.get(key) || "", onChange: (e: { target: { value: string } }) => update(key, e.target.value) };
@@ -101,7 +87,7 @@ export function History({ taskId, section, generation, resume, changed, compose,
   const label = (row: EventRow) => row.label + (row.version ? " · version " + row.version : "");
   return <section className="pm-panel tw-history" aria-labelledby={"tw-" + section}>
     <div className="tw-title">
-      <h2 id={"tw-" + section} ref={heading} tabIndex={-1}>{names[section]}
+      <h2 id={"tw-" + section}>{names[section]}
         {page?.count !== undefined && <span className="tw-count">{page.count}</span>}</h2>
       <div className="tw-title-actions">
         <button className="pm-secondary tw-filter-toggle" aria-expanded={showFilters} aria-controls={"tw-filter-" + section}
@@ -158,13 +144,6 @@ export function History({ taskId, section, generation, resume, changed, compose,
               inspect={section === "reviews" ? () => update("detail", String(row.id)) : undefined} />;
           })}
         </div>
-        {(page.next || page.previous) && <nav className="pm-pagination" aria-label={names[section] + " pages"}>
-          {page.previous && <button className="pm-secondary" onClick={() => update(pageKey, page.previous!)}>
-            {cursor ? (params.has("oldest") ? "Load older" : "Load newer") : "Previous"}</button>}
-          {!cursor && <span>Page {params.get("page") || 1} of {Math.max(1, Math.ceil((page.count || 0) / 25))}</span>}
-          {page.next && <button className="pm-secondary" onClick={() => update(pageKey, page.next!)}>
-            {cursor ? (params.has("oldest") ? "Load newer" : "Load older") : "Next"}</button>}
-        </nav>}
       </>}
     </div>
     {target && section === "reviews" && /^[1-9]\d*$/.test(target) &&

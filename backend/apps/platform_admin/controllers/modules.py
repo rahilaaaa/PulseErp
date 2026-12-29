@@ -4,10 +4,10 @@ from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.listing import ListResultsMixin
 from apps.plugin_manager.models import ModuleCatalog
 from apps.plugin_manager.services import set_module_status, sync_registered_plugins
 
-from ..pagination import PlatformAdminPagination
 from ..permissions import IsPlatformAdmin
 from ..repositories import companies_with_module_installed
 from ..serializers import (
@@ -32,10 +32,9 @@ class PlatformAdminModuleListView(APIView):
         return Response(serializer.data)
 
 
-class PlatformAdminModuleCompaniesView(ListAPIView):
+class PlatformAdminModuleCompaniesView(ListResultsMixin, ListAPIView):
     permission_classes = [IsPlatformAdmin]
     serializer_class = PlatformAdminModuleCompanySerializer
-    pagination_class = PlatformAdminPagination
 
     def get_queryset(self):
         module_key = self.kwargs["module_key"]

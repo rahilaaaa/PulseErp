@@ -10,14 +10,12 @@ import {
 
 import type {
   ModuleLifecycleStatus,
-  PaginatedResponse,
+  ListResponse,
   PlatformAdminModule,
   PlatformAdminModuleCompany,
 } from "../types";
 
 import "./PlatformAdminPages.css";
-
-import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 type StatusFilter = "all" | ModuleLifecycleStatus;
 type RegistrationFilter = "all" | "registered" | "unregistered";
@@ -106,10 +104,7 @@ export default function ModulesPage() {
 
   // Company installations
   const [companyData, setCompanyData] = useState<
-    Record<string, PaginatedResponse<PlatformAdminModuleCompany>>
-  >({});
-  const [companyPages, setCompanyPages] = useState<
-    Record<string, number>
+    Record<string, ListResponse<PlatformAdminModuleCompany>>
   >({});
   const [companyLoading, setCompanyLoading] = useState<string | null>(
     null,
@@ -169,10 +164,7 @@ export default function ModulesPage() {
   }
 
   // Load company installations
-  async function loadModuleCompanies(
-    moduleKey: string,
-    page = 1,
-  ) {
+  async function loadModuleCompanies(moduleKey: string) {
     setCompanyLoading(moduleKey);
 
     setCompanyErrors((current) => ({
@@ -181,20 +173,11 @@ export default function ModulesPage() {
     }));
 
     try {
-      const result = await getPlatformAdminModuleCompanies(
-        moduleKey,
-        page,
-        PAGE_SIZE,
-      );
+      const result = await getPlatformAdminModuleCompanies(moduleKey);
 
       setCompanyData((current) => ({
         ...current,
         [moduleKey]: result,
-      }));
-
-      setCompanyPages((current) => ({
-        ...current,
-        [moduleKey]: page,
       }));
     } catch {
       setCompanyErrors((current) => ({
@@ -465,7 +448,6 @@ export default function ModulesPage() {
 
   if (selectedModule) {
     const companies = companyData[selectedModule.key];
-    const companyPage = companyPages[selectedModule.key] ?? 1;
 
     const selectedStatus =
       selectedStatuses[selectedModule.key] ??
@@ -646,10 +628,7 @@ export default function ModulesPage() {
                 type="button"
                 className="pa-text-button"
                 onClick={() =>
-                  void loadModuleCompanies(
-                    selectedModule.key,
-                    companyPage,
-                  )
+                  void loadModuleCompanies(selectedModule.key)
                 }
               >
                 Retry
@@ -715,48 +694,6 @@ export default function ModulesPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-
-              <div className="pa-pagination">
-                <span>{companies.count} installed companies</span>
-
-                <div className="pa-pagination-actions">
-                  <button
-                    type="button"
-                    className="pa-button pa-button-secondary"
-                    disabled={
-                      !companies.previous ||
-                      companyLoading === selectedModule.key
-                    }
-                    onClick={() =>
-                      void loadModuleCompanies(
-                        selectedModule.key,
-                        companyPage - 1,
-                      )
-                    }
-                  >
-                    Previous
-                  </button>
-
-                  <span>Page {companyPage}</span>
-
-                  <button
-                    type="button"
-                    className="pa-button pa-button-secondary"
-                    disabled={
-                      !companies.next ||
-                      companyLoading === selectedModule.key
-                    }
-                    onClick={() =>
-                      void loadModuleCompanies(
-                        selectedModule.key,
-                        companyPage + 1,
-                      )
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
               </div>
             </>
           )}

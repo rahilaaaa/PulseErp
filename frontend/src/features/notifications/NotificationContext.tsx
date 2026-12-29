@@ -54,7 +54,7 @@ export function NotificationProvider({
 
   const pendingRefresh = useRef<Promise<void> | null>(null);
   const refresh = useCallback((isCurrent: () => boolean = () => true) =>
-    pendingRefresh.current ?? (pendingRefresh.current = Promise.all([getUnreadCount(scope), getNotifications(scope, { pageSize: LATEST_LIMIT })])
+    pendingRefresh.current ?? (pendingRefresh.current = Promise.all([getUnreadCount(scope), getNotifications(scope, { limit: LATEST_LIMIT })])
       .then(([count, page]) => {
         if (!isCurrent()) return;
         setUnreadCount(count);

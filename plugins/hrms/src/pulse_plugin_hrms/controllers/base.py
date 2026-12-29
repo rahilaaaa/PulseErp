@@ -2,7 +2,6 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from apps.authorization.access import get_company_permissions
-from apps.common.pagination import PulsePageNumberPagination
 
 from ..permissions import HasHRMSPermission
 from ..services.scope import read_employees
@@ -27,10 +26,6 @@ class CompanyScopedCrudMixin(HRMSMethodMixin):
 
     def perform_create(self, serializer):
         serializer.save(company=self.request.company)
-
-
-class AttendancePagination(PulsePageNumberPagination):
-    pass
 
 
 def _parse_date_filter(value, field_name):

@@ -57,14 +57,14 @@ class WorkspaceTests(APITestCase):
         wrong = add_pending_submission(other, reviewer=self.manager)
         self.assertEqual(self.client.get(self.url + f"submissions/{wrong.pk}/").status_code, 404)
 
-    def test_bounded_versions(self):
+    def test_every_version_is_listed(self):
         grant(self.manager, "submissions.view_all")
         for version in range(1, 28):
             add_review(self.task, "changes_requested", reviewer=self.manager, version=version)
         self.assertEqual(self.read()["latest"]["version"], 27)
         self.assertNotIn("files", self.read()["latest"])
-        self.assertEqual(len(self.read("reviews/", decision="changes_requested")["results"]), 25)
-        self.assertEqual(len(self.read("submissions/", page=2)["results"]), 2)
+        self.assertEqual(len(self.read("reviews/", decision="changes_requested")["results"]), 27)
+        self.assertEqual(len(self.read("submissions/")["results"]), 27)
         self.assertEqual(self.read("reviews/", version=3)["count"], 1)
 
     def test_scoped_timeline_and_comments(self):
@@ -82,12 +82,10 @@ class WorkspaceTests(APITestCase):
         self.assertNotIn("hidden", str(self.read(f"activity/audit/{event.pk}/")))
         grant(self.manager, "comments.view")
         self.assertEqual(len(self.read()["recent"]), 3)
-        for path in ("comments/", "activity/"):
-            first = self.read(path)
-            second = self.read(path, cursor=first["next"])
-            self.assertEqual(self.read(path, cursor=second["previous"])["results"], first["results"])
-            self.assertEqual(len(second["results"]), 25)
-            self.assertEqual(self.client.get(self.url + path, {"cursor": first["next"], "search": "x"}).status_code, 400)
+        for path, total in (("comments/", 51), ("activity/", 52)):
+            newest = self.read(path)["results"]
+            self.assertEqual(len(newest), total)
+            self.assertEqual(self.read(path, oldest="true")["results"], newest[::-1])
 
     def test_no_derived_grants(self):
         grant(self.employee, "comments.create", "tasks.update")

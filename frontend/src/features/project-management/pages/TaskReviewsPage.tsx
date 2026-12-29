@@ -11,7 +11,6 @@ import "../project-management.css";
 
 export default function TaskReviewsPage() {
   const [loadedData, setQueue] = useState<ReviewQueuePage>();
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -22,16 +21,16 @@ export default function TaskReviewsPage() {
   const { hasPermission, hasAnyPermission } = usePermissions();
   const [detailError, setDetailError] = useState("");
 
-  const requestKey = useMemo(() => ({ page, appliedSearch, refreshKey }), [page, appliedSearch, refreshKey]);
+  const requestKey = useMemo(() => ({ appliedSearch, refreshKey }), [appliedSearch, refreshKey]);
   const [completedRequest, setCompletedRequest] = useState<object | null>(null);
   const loading = completedRequest !== requestKey;
   const queue = loading || loadError ? undefined : loadedData;
   const error = loading ? "" : loadError;
 
   useEffect(() => {
-    const { page, appliedSearch } = requestKey;
+    const { appliedSearch } = requestKey;
     let current = true;
-    getReviewQueue({ page: String(page), ...(appliedSearch ? { search: appliedSearch } : {}) })
+    getReviewQueue(appliedSearch ? { search: appliedSearch } : undefined)
       .then((value) => { if (current) { setQueue(value); setError(""); } })
       .catch((failure) => { if (current) setError(getApiErrorMessage(failure, "The review queue could not be loaded.")); })
       .finally(() => { if (current) setCompletedRequest(requestKey); });
@@ -56,7 +55,6 @@ export default function TaskReviewsPage() {
 
   function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPage(1);
     setAppliedSearch(search.trim());
   }
 
@@ -90,11 +88,6 @@ export default function TaskReviewsPage() {
             <td><button className="pm-link-button" onClick={() => setSelectedItem(item)}>{item.can_decide ? "Review" : "View"}</button></td>
           </tr>)}</tbody>
         </table></div> : <p className="pm-empty">No submissions are waiting for review.</p>}
-        {queue && (queue.next || queue.previous) && <div className="pm-pagination">
-          <button className="pm-secondary" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
-          <span>{queue.count} pending</span>
-          <button className="pm-secondary" disabled={!queue.next || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
-        </div>}
       </section>
       <section className="pm-panel">
         <h2>Submission</h2>

@@ -7,8 +7,6 @@ import { formatDay, label } from "../format";
 import type { Task, TaskBucket, TaskPage, TaskPageSummary } from "../types";
 import "../project-management.css";
 
-import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
-
 const buckets: { key: TaskBucket; text: string; count: (summary?: TaskPageSummary) => number | undefined }[] = [
   { key: "all", text: "Assigned", count: (s) => s?.total },
   { key: "todo", text: "To do", count: (s) => s?.pending },
@@ -33,15 +31,14 @@ type Filters = { bucket: TaskBucket; search: string; priority: string; project_i
 
 const initialFilters: Filters = { bucket: "all", search: "", priority: "", project_id: "", due_after: "", due_before: "", ordering: "-created_at" };
 
-function queryFor(filters: Filters, page: number): Record<string, string> {
-  const params: Record<string, string> = { mine: "true", page_size: String(PAGE_SIZE), page: String(page) };
+function queryFor(filters: Filters): Record<string, string> {
+  const params: Record<string, string> = { mine: "true" };
   Object.entries(filters).forEach(([key, value]) => { if (value) params[key] = value; });
   return params;
 }
 
 export default function MyTasksPage() {
   const [filters, setFilters] = useState<Filters>(initialFilters);
-  const [page, setPage] = useState(1);
   const [loadedData, setResult] = useState<TaskPage>();
   const [projects, setProjects] = useState<Record<string, string>>({});
   const [loadError, setError] = useState("");
@@ -49,16 +46,16 @@ export default function MyTasksPage() {
   const [busy, setBusy] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
-  const requestKey = useMemo(() => ({ filters, page, reloadKey }), [filters, page, reloadKey]);
+  const requestKey = useMemo(() => ({ filters, reloadKey }), [filters, reloadKey]);
   const [completedRequest, setCompletedRequest] = useState<object | null>(null);
   const loading = completedRequest !== requestKey;
   const result = loading || loadError ? undefined : loadedData;
   const error = loading ? "" : loadError;
 
   useEffect(() => {
-    const { filters, page } = requestKey;
+    const { filters } = requestKey;
     let current = true;
-    getTasks(queryFor(filters, page))
+    getTasks(queryFor(filters))
       .then((data) => {
         if (!current) return;
         setResult(data);
@@ -72,7 +69,6 @@ export default function MyTasksPage() {
 
   function update(next: Partial<Filters>) {
     setFilters((existing) => ({ ...existing, ...next }));
-    setPage(1);
   }
 
   async function begin(task: Task) {
@@ -89,7 +85,6 @@ export default function MyTasksPage() {
   }
 
   const summary = result?.summary;
-  const pageCount = Math.max(1, Math.ceil((result?.count ?? 0) / PAGE_SIZE));
   const hasFilters = Boolean(filters.search || filters.priority || filters.project_id || filters.due_after || filters.due_before || filters.bucket !== "all");
 
   return <section className="pm-page">
@@ -114,11 +109,11 @@ export default function MyTasksPage() {
       <label>Sort by<select value={filters.ordering} onChange={(event) => update({ ordering: event.target.value })}>{sorts.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
     </div>
 
-    {hasFilters && <button type="button" className="pm-link-button pm-clear" onClick={() => { setFilters(initialFilters); setPage(1); }}>Clear filters</button>}
+    {hasFilters && <button type="button" className="pm-link-button pm-clear" onClick={() => setFilters(initialFilters)}>Clear filters</button>}
     {error && <p className="pm-error" role="alert">{error}</p>}
     {actionError && <p className="pm-error" role="alert">{actionError}</p>}
 
-    {loading && !result ? <p className="pm-state">Loading tasks…</p> : result && result.results.length > 0 ? <>
+    {loading && !result ? <p className="pm-state">Loading tasks…</p> : result && result.results.length > 0 ?
       <div className="pm-table-wrap" role="region" aria-label="My tasks" tabIndex={0} aria-busy={loading}><table className="pm-table">
         <thead><tr><th>Task</th><th>Priority</th><th>Status</th><th>Start</th><th>Due</th><th>Assigned by</th><th>Action</th></tr></thead>
         <tbody>{result.results.map((task) => <tr key={task.id}>
@@ -131,11 +126,6 @@ export default function MyTasksPage() {
           <td>{task.status === "todo" && <button className="pm-secondary" disabled={busy === task.id} onClick={() => void begin(task)}>{busy === task.id ? "Starting…" : "Start"}</button>}</td>
         </tr>)}</tbody>
       </table></div>
-      <div className="pm-pagination">
-        <button className="pm-secondary" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</button>
-        <span>Page {page} of {pageCount} · {result.count} tasks</span>
-        <button className="pm-secondary" disabled={page >= pageCount || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
-      </div>
-    </> : !loading && !error && <div className="pm-empty"><h2>{hasFilters ? "No tasks match these filters" : "No tasks assigned to you"}</h2><p>{hasFilters ? "Try another group or clear the filters." : "Work assigned to you will appear here."}</p></div>}
+    : !loading && !error && <div className="pm-empty"><h2>{hasFilters ? "No tasks match these filters" : "No tasks assigned to you"}</h2><p>{hasFilters ? "Try another group or clear the filters." : "Work assigned to you will appear here."}</p></div>}
   </section>;
 }

@@ -1,4 +1,3 @@
-import PaginatedRows from "../../../shared/components/PaginatedRows";
 import {
   useCallback,
   useEffect,
@@ -686,7 +685,7 @@ export default function UsersPage() {
                     </tr>
                   </thead>
 
-                  <PaginatedRows><tbody>
+                  <tbody>
                     {filteredMembers.map((member) => {
                       const isCurrentUser = member.user_id === user?.id;
 
@@ -822,7 +821,7 @@ export default function UsersPage() {
                         </tr>
                       );
                     })}
-                  </tbody></PaginatedRows>
+                  </tbody>
                 </table>
               </div>
             )}
@@ -866,7 +865,7 @@ export default function UsersPage() {
                   </tr>
                 </thead>
 
-                <PaginatedRows><tbody>
+                <tbody>
                   {invitations.map((invitation) => (
                     <tr key={invitation.id}>
                       <td>
@@ -933,7 +932,7 @@ export default function UsersPage() {
                       </td>
                     </tr>
                   ))}
-                </tbody></PaginatedRows>
+                </tbody>
               </table>
             </div>
           )}

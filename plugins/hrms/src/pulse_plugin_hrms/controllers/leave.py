@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.authorization.access import has_company_permission
+from apps.common.listing import ListResultsMixin, list_response
 from apps.memberships.models import CompanyMembership
 
 from ..models import Employee, LeaveBalance, LeavePolicy, LeaveRequest, LeaveType
@@ -23,7 +24,7 @@ from ..services.leave import (
 )
 from ..services.dashboard import dashboard_leave_balances
 from ..services.scope import decision_employees, read_permissions
-from .base import AttendancePagination, CompanyScopedCrudMixin, HRMSMethodMixin, _employee_scope, _parse_date_filter
+from .base import CompanyScopedCrudMixin, HRMSMethodMixin, _employee_scope, _parse_date_filter
 
 
 class LeaveTypeListView(CompanyScopedCrudMixin, ListCreateAPIView):
@@ -99,7 +100,6 @@ def _decision_projection(item):
 
 class LeaveApprovalListView(HRMSMethodMixin, ListAPIView):
     permission_map = {"GET": "hrms.leave.decide"}
-    pagination_class = AttendancePagination
 
     def get_queryset(self):
         qs = leave_requests_for(company=self.request.company,
@@ -108,10 +108,7 @@ class LeaveApprovalListView(HRMSMethodMixin, ListAPIView):
         return qs.filter(status=status_filter) if status_filter else qs
 
     def list(self, request, *args, **kwargs):
-        page = self.paginate_queryset(self.get_queryset())
-        if page is not None:
-            return self.get_paginated_response([_decision_projection(item) for item in page])
-        return Response([_decision_projection(item) for item in self.get_queryset()])
+        return list_response([_decision_projection(item) for item in self.get_queryset()])
 
 
 class LeaveApprovalDetailView(HRMSMethodMixin, APIView):
@@ -153,8 +150,7 @@ class LeaveBalanceMeView(LeaveBalanceListView):
         return LeaveBalance.objects.filter(company=self.request.company, employee=employee, leave_year=selected_year).select_related("employee", "leave_type")
 
 
-class LeaveRequestListView(HRMSMethodMixin, ListCreateAPIView):
-    pagination_class = AttendancePagination
+class LeaveRequestListView(ListResultsMixin, HRMSMethodMixin, ListCreateAPIView):
     permission_map = {"GET": "hrms.leave.view", "POST": "hrms.leave.request"}
     permission_any_map = {"GET": read_permissions("leave")}
     serializer_class = LeaveRequestSerializer

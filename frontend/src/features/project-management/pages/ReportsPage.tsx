@@ -8,10 +8,9 @@ import {
   getReportProjectProgress, getReportSubmissions, getReportTaskStatus,
 } from "../api";
 import { formatDay, label } from "../format";
-import type { Paginated, Project, ProjectProgressRow, SubmissionReportRow, TaskBrief, WorkloadRow } from "../types";
+import type { ListResponse, Project, ProjectProgressRow, SubmissionReportRow, TaskBrief, WorkloadRow } from "../types";
 import "../project-management.css";
 
-import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 type ReportKey = "projects" | "tasks" | "overdue" | "submissions" | "workload";
 
@@ -34,15 +33,14 @@ const statusOptions: Record<ReportKey, { value: string; text: string }[]> = {
   workload: [],
 };
 
-function paramsFor(report: ReportKey, filters: Filters, page: number): Record<string, string> {
+function paramsFor(report: ReportKey, filters: Filters): Record<string, string> {
   const pick = (keys: (keyof Filters)[]) => Object.fromEntries(keys.map((key) => [key, filters[key]]).filter(([, value]) => value)) as Record<string, string>;
-  const common = { page: String(page), page_size: String(PAGE_SIZE) };
   switch (report) {
-    case "projects": return { ...common, ...pick(["project_id", "status", "due_after", "due_before"]) };
-    case "tasks": return { ...common, ...pick(["project_id", "status", "due_after", "due_before"]) };
-    case "overdue": return { ...common, ...pick(["project_id", "due_after", "due_before"]) };
-    case "submissions": return { ...common, ...pick(["project_id", "state", "submitted_after", "submitted_before"]) };
-    case "workload": return { ...common, ...pick(["project_id", "due_after", "due_before"]) };
+    case "projects": return pick(["project_id", "status", "due_after", "due_before"]);
+    case "tasks": return pick(["project_id", "status", "due_after", "due_before"]);
+    case "overdue": return pick(["project_id", "due_after", "due_before"]);
+    case "submissions": return pick(["project_id", "state", "submitted_after", "submitted_before"]);
+    case "workload": return pick(["project_id", "due_after", "due_before"]);
   }
 }
 
@@ -59,14 +57,13 @@ export default function ReportsPage() {
   const available = reports.filter((report) => !report.permission || hasPermission(report.permission));
   const [report, setReport] = useState<ReportKey>("projects");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [page, setPage] = useState(1);
-  const [loadedData, setData] = useState<Paginated<unknown> & { summary?: Record<string, unknown> }>();
+  const [loadedData, setData] = useState<ListResponse<unknown> & { summary?: Record<string, unknown> }>();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loadError, setError] = useState("");
 
   useEffect(() => {
     let current = true;
-    getProjects({ page_size: String(PAGE_SIZE) })
+    getProjects()
       .then((result) => { if (current) setProjects(result.results); })
       .catch(() => { if (current) setProjects([]); });
     return () => { current = false; };
@@ -75,15 +72,15 @@ export default function ReportsPage() {
   const activeReport = available.find((item) => item.key === report) ?? available[0];
   const activeKey = activeReport?.key ?? "projects";
 
-  const [completedRequest, setCompletedRequest] = useState<{ activeKey: ReportKey; filters: Filters; page: number }>();
+  const [completedRequest, setCompletedRequest] = useState<{ activeKey: ReportKey; filters: Filters }>();
   const loading = completedRequest?.activeKey !== activeKey ||
-    completedRequest.filters !== filters || completedRequest.page !== page;
+    completedRequest.filters !== filters;
   const data = loading || loadError ? undefined : loadedData;
   const error = loading ? "" : loadError;
 
   useEffect(() => {
     let current = true;
-    const params = paramsFor(activeKey, filters, page);
+    const params = paramsFor(activeKey, filters);
     const request = (() => {
       switch (activeKey) {
         case "projects": return getReportProjectProgress(params);
@@ -94,25 +91,22 @@ export default function ReportsPage() {
       }
     })();
     request
-      .then((result) => { if (current) { setData(result as Paginated<unknown> & { summary?: Record<string, unknown> }); setError(""); } })
+      .then((result) => { if (current) { setData(result as ListResponse<unknown> & { summary?: Record<string, unknown> }); setError(""); } })
       .catch((caught) => { if (current) setError(getApiErrorMessage(caught, "This report could not be loaded. Check your access and the filters.")); })
-      .finally(() => { if (current) setCompletedRequest({ activeKey, filters, page }); });
+      .finally(() => { if (current) setCompletedRequest({ activeKey, filters }); });
     return () => { current = false; };
-  }, [activeKey, filters, page]);
+  }, [activeKey, filters]);
 
   function switchReport(next: ReportKey) {
     setReport(next);
     setFilters(emptyFilters);
-    setPage(1);
     setData(undefined);
   }
 
   function update(next: Partial<Filters>) {
     setFilters((existing) => ({ ...existing, ...next }));
-    setPage(1);
   }
 
-  const pageCount = Math.max(1, Math.ceil((data?.count ?? 0) / PAGE_SIZE));
   const summary = data?.summary as Record<string, number | string> | undefined;
   const dateRangeError = (filters.due_after && filters.due_before && filters.due_before < filters.due_after) || (filters.submitted_after && filters.submitted_before && filters.submitted_before < filters.submitted_after);
 
@@ -191,11 +185,6 @@ export default function ReportsPage() {
           <td>{row.completed}</td><td className={row.overdue ? "pm-overdue" : undefined}>{row.overdue}</td><td>{row.upcoming}</td>
         </tr>)}
       </Table>}
-      <div className="pm-pagination">
-        <button className="pm-secondary" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</button>
-        <span>Page {page} of {pageCount} · {data.count} rows</span>
-        <button className="pm-secondary" disabled={page >= pageCount || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
-      </div>
     </> : !loading && !error && data && <div className="pm-empty"><h2>No rows for these filters</h2><p>Change the project or date range to see results.</p></div>}
     {activeKey === "workload" && <p className="pm-state pm-small">Counts are workload indicators for planning. They are not productivity scores or hours.</p>}
   </section>;

@@ -46,7 +46,7 @@
     --button-hover: var(--destructive);
     &:hover { text-decoration: underline; }
   }
-  :is(td, .pm-pagination, .pa-pagination-actions, .pm-policy-actions, .pm-calendar-nav, .users-row-actions)
+  :is(td, .pm-policy-actions, .pm-calendar-nav, .users-row-actions)
     :is(button, .erp-button) { min-height: var(--control-sm); padding: 4px 12px; }
   :is(button,input,textarea,select):disabled { cursor: not-allowed; opacity: .58; }
   :is(button,a)[aria-disabled="true"] { cursor: not-allowed; }
@@ -120,7 +120,7 @@
     border: 0; min-height: calc(var(--control-h) - 2px); padding-inline: 4px; background: transparent;
   }
   :is(.pm-toolbar,.pm-calendar-nav,.pa-toolbar,.notif-filters,.management-heading,.modules-heading,
-    .pm-pagination,.pa-pagination-actions,.pm-dialog-actions,.pm-form-row,.pm-add-member,
+    .pm-dialog-actions,.pm-form-row,.pm-add-member,
     .pm-member-list li,.pm-evidence-row,.pm-legend,.profile-edit-actions) { flex-wrap: wrap; gap: 8px; }
   :is(.pm-toolbar,.pm-calendar-filters,.pa-toolbar,.hrms-toolbar,.modules-toolbar) > * { min-width: 0; max-width: 100%; }
   :is(.pm-toolbar,.pm-form,.hrms-page,.auth-form,.company-details-grid,.management-form,.pa-form-panel) label {
@@ -216,7 +216,7 @@
     :is(input:not([type="radio"], [type="checkbox"]), textarea, select) { font-size: var(--text-base); }
   }
   @media (pointer: coarse) {
-    td button, .pm-pagination button { min-height: var(--control-h); }
+    td button { min-height: var(--control-h); }
   }
 }
 :is(.pm-tabs,.roles-tabs,.users-tabs,.notif-tabs,[role="region"]) :focus-visible { outline-offset: -3px; }

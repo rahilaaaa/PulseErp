@@ -14,16 +14,14 @@ function MemberPicker({ taskId, field, value, change, subject }: {
 }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [after, setAfter] = useState(0);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => { setSearch(query); setAfter(0); }, 300);
+    const timer = setTimeout(() => setSearch(query), 300);
     return () => clearTimeout(timer);
   }, [query]);
   const params = new URLSearchParams({ field, search });
   if (subject) params.set("subject", String(subject));
-  if (after) params.set("after", String(after));
-  const read = useRead<{ results: Person[]; next: number | null }>(open ? base(taskId) + "people/?" + params : "");
+  const read = useRead<{ results: Person[] }>(open ? base(taskId) + "people/?" + params : "");
   const label = field === "assignee" ? "Assignee" : "Reviewer";
   return <div className="tw-picker">
     <button type="button" className="pm-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -45,8 +43,6 @@ function MemberPicker({ taskId, field, value, change, subject }: {
         {read.data.results.map(person => <button key={person.id} type="button" onClick={() => { change(person); setOpen(false); }}>
           {person.name}
         </button>)}
-        {after > 0 && <button type="button" onClick={() => setAfter(0)}>First results</button>}
-        {read.data.next && <button type="button" onClick={() => setAfter(read.data?.next || 0)}>More results</button>}
       </>}
     </div>}
   </div>;

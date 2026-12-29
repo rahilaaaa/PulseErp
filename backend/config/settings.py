@@ -16,8 +16,6 @@ ENV_FILE = BASE_DIR.parent / ".env"
 # cannot keep stale payment credentials after the .env file is updated.
 load_dotenv(ENV_FILE, override=True)
 
-PULSE_PAGINATION_PAGE_SIZE = max(1, int(os.getenv("PULSE_PAGINATION_PAGE_SIZE", "5")))
-
 
 
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")

@@ -189,15 +189,6 @@ class TamperingTests(WorkspaceFixture):
                              ("comments/", {"cursor": "forged"}), ("activity/", {"order": "pk"})):
             self.assertEqual(self.client.get(self.url(path), params).status_code, 400, (path, params))
 
-    def test_cursor_is_bound_to_task(self):
-        other = make_task(self.project, self.employee, title="Second")
-        TaskComment.objects.bulk_create(
-            TaskComment(task=task, author=self.employee, author_membership_id_snapshot=self.employee.pk, body=str(i))
-            for task in (self.task, other) for i in range(30)
-        )
-        cursor = self.client.get(self.url("comments/")).data["next"]
-        self.assertEqual(self.client.get(self.url("comments/", other), {"cursor": cursor}).status_code, 400)
-
     def test_unknown_event_source_and_foreign_event(self):
         self.assertEqual(self.client.get(self.url("activity/unknown/1/")).status_code, 404)
         other = make_task(self.project, self.employee, title="Second")

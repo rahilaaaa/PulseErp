@@ -213,7 +213,7 @@ def workload_memberships(scope, *, project_id="", due_after=None, due_before=Non
 
 
 def workload_rows(scope, memberships, *, tasks, projects):
-    """Counts for one page of employees: two grouped queries regardless of page size."""
+    """Counts per employee: two grouped queries regardless of how many there are."""
     ids = [membership.pk for membership in memberships]
     totals = repositories.task_metric_totals_by(
         tasks, "assignee_membership_id_snapshot", keys=ids,

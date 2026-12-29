@@ -1,7 +1,6 @@
 """Workspace query budgets (P1, P2) and an opt-in volume measurement.
 
-The budget tests always run: query counts must not grow with history size and
-every page stays bounded. ``WorkspaceVolumeMeasurement`` builds the approved
+The budget tests always run: query counts must not grow with history size. ``WorkspaceVolumeMeasurement`` builds the approved
 target fixture (1,000 submissions, 1,000 decisions, 10,000 comments, 50,000
 activity records) in the disposable test database and prints timings, query
 counts, payload sizes and EXPLAIN ANALYZE results. Enable it with
@@ -14,7 +13,6 @@ import unittest
 from datetime import timedelta
 from time import perf_counter
 
-from django.core import signing
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -97,11 +95,9 @@ class WorkspaceQueryBudgets(WorkspaceFixture):
     def test_query_count_does_not_grow_with_history(self):
         for path in PATHS:
             small, _ = self.measure(self.small, path)
-            large, data = self.measure(self.large, path)
+            large, _ = self.measure(self.large, path)
             self.assertEqual(small, large, path)
             self.assertLessEqual(large, 30, path)
-            if path:
-                self.assertLessEqual(len(data["results"]), 25, path)
 
     def test_overview_is_bounded(self):
         _, data = self.measure(self.large)
@@ -115,9 +111,8 @@ class WorkspaceQueryBudgets(WorkspaceFixture):
         detail, _ = self.measure(self.large, f"submissions/{row.pk}/")
         small = self.small.submissions.order_by("-version").first()
         self.assertEqual(detail, self.measure(self.small, f"submissions/{small.pk}/")[0])
-        people, data = self.measure(self.large, "people/", field="reviewer")
+        people, _ = self.measure(self.large, "people/", field="reviewer")
         self.assertLessEqual(people, 20)
-        self.assertLessEqual(len(data["results"]), 20)
 
 
 @unittest.skipUnless(os.environ.get("PULSE_PM_WORKSPACE_VOLUME") == "1", "set PULSE_PM_WORKSPACE_VOLUME=1")
@@ -136,10 +131,6 @@ class WorkspaceVolumeMeasurement(WorkspaceFixture):
         cls.fixture_seconds = round(perf_counter() - started, 1)
         with connection.cursor() as cursor:
             cursor.execute("ANALYZE")
-
-    def cursor_at(self, kind, source, row, stamp):
-        binding = [str(self.target.pk), self.manager.pk, kind, []]
-        return signing.dumps([binding, False, stamp.isoformat(), source, row.pk], salt="pm.history", compress=True)
 
     def sample(self, name, path, **params):
         self.login(self.manager)
@@ -173,19 +164,13 @@ class WorkspaceVolumeMeasurement(WorkspaceFixture):
               f"{TaskComment.objects.filter(task=self.target).count()} comments, "
               f"{ProjectManagementAuditEvent.objects.count()} audit events")
         self.sample("overview", "")
-        self.sample("submissions first", "submissions/")
-        self.sample("submissions deep (page 40)", "submissions/", page=40)
+        self.sample("submissions all", "submissions/")
         self.sample("submissions filtered", "submissions/", search="Work 99", person="Employee")
-        self.sample("reviews first", "reviews/")
-        self.sample("reviews deep (page 40)", "reviews/", page=40)
+        self.sample("reviews all", "reviews/")
         self.sample("reviews filtered", "reviews/", decision="changes_requested", version=500)
-        middle = TaskComment.objects.filter(task=self.target).order_by("created_at", "pk")[5000]
-        self.sample("comments first", "comments/")
-        self.sample("comments deep (cursor at 5,000)", "comments/", cursor=self.cursor_at("comments", "comment", middle, middle.created_at))
+        self.sample("comments all", "comments/")
         self.sample("comments filtered", "comments/", search="Comment 99", files="true")
-        self.sample("activity first", "activity/")
-        event = ProjectManagementAuditEvent.objects.order_by("created_at", "pk")[20000]
-        self.sample("activity deep (cursor at 20,000)", "activity/", cursor=self.cursor_at("activity", "audit", event, event.created_at))
+        self.sample("activity all", "activity/")
         self.sample("activity filtered", "activity/", event="submission.submitted", person="Manager")
         self.sample("activity by version", "activity/", version=500)
         row = TaskSubmission.objects.get(task=self.target, version=1000)

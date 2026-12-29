@@ -7,11 +7,9 @@ import { getPlatformAdminCompanies } from "../api";
 import type {
   CompanyListParams,
   CompanyStatus,
-  PaginatedResponse,
+  ListResponse,
   PlatformAdminCompany,
 } from "../types";
-
-import { PAGINATION_PAGE_SIZE as PAGE_SIZE } from "../../../shared/config/pagination";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, {
@@ -31,7 +29,7 @@ function StatusBadge({ status }: { status: CompanyStatus }) {
 
 export default function CompaniesPage() {
   const [data, setData] = useState<
-    PaginatedResponse<PlatformAdminCompany> | null
+    ListResponse<PlatformAdminCompany> | null
   >(null);
   const [error, setError] = useState("");
 
@@ -41,18 +39,15 @@ export default function CompaniesPage() {
   const [industry, setIndustry] = useState("");
   const [ordering, setOrdering] =
     useState<CompanyListParams["ordering"]>("-created_at");
-  const [page, setPage] = useState(1);
 
   const [retry, setRetry] = useState(0);
-  const request = useMemo(() => ({ page, search, status, industry, ordering, retry }), [page, search, status, industry, ordering, retry]);
+  const request = useMemo(() => ({ search, status, industry, ordering, retry }), [search, status, industry, ordering, retry]);
   const [completed, setCompleted] = useState<typeof request | null>(null);
   const loading = completed !== request;
 
   const loadCompanies = useCallback((isCurrent: () => boolean = () => true) => {
-    const { page, search, status, industry, ordering } = request;
+    const { search, status, industry, ordering } = request;
     return getPlatformAdminCompanies({
-        page,
-        page_size: PAGE_SIZE,
         search,
         status,
         industry,
@@ -79,7 +74,6 @@ export default function CompaniesPage() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPage(1);
     setSearch(searchInput.trim());
   }
 
@@ -88,7 +82,6 @@ export default function CompaniesPage() {
     value: T
   ) {
     setter(value);
-    setPage(1);
   }
 
   return (
@@ -154,7 +147,6 @@ export default function CompaniesPage() {
                 setOrdering(
                   event.target.value as CompanyListParams["ordering"]
                 );
-                setPage(1);
               }}
             >
               <option value="-created_at">Newest first</option>
@@ -239,34 +231,6 @@ export default function CompaniesPage() {
               )}
             </tbody>
           </table>
-        </div>
-
-        <div className="pa-pagination">
-          <span>
-            {data
-              ? `Showing ${data.results.length} of ${data.count} companies`
-              : "Loading results..."}
-          </span>
-
-          <div className="pa-pagination-actions">
-            <button
-              className="pa-button pa-button-secondary"
-              disabled={loading || !data?.previous}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-            >
-              Previous
-            </button>
-
-            <span>Page {page}</span>
-
-            <button
-              className="pa-button pa-button-secondary"
-              disabled={loading || !data?.next}
-              onClick={() => setPage((current) => current + 1)}
-            >
-              Next
-            </button>
-          </div>
         </div>
       </section>
     </div>

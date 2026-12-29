@@ -94,7 +94,6 @@
   .tw-filter label { display: grid; gap: 4px; color: var(--muted-foreground); font-size: var(--text-sm); }
   .tw-filter > button { justify-self: start; min-height: var(--control-h); }
   .tw-filter-toggle { display: none; }
-  .tw-history .pm-pagination { margin-top: 4px; }
   .tw-scroll { overflow-x: auto; }
   .tw-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .tw-table :is(th, td) { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; overflow-wrap: anywhere; }

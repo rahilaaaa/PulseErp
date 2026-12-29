@@ -89,5 +89,5 @@ class CheckoutValidationTests(TestCase):
         response = self.client.post("/api/billing/subscriptions/", {}, format="json")
 
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json(), {"detail": "You do not have permission to manage billing."})
+        self.assertEqual(response.json(), {"detail": "You do not have permission to create subscriptions."})
         self.assertFalse(CompanyModuleSubscription.objects.exists())

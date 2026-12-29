@@ -47,12 +47,12 @@ class TaskEndpointBudgetTests(APITestCase):
     def measure(self):
         first_task = Task.objects.filter(project=self.project).order_by("code").first()
         paths = {
-            "project_list": ("projects/", {"page_size": 100}),
-            "project_tasks": (f"projects/{self.project.pk}/tasks/", {"page_size": 100}),
+            "project_list": ("projects/", {}),
+            "project_tasks": (f"projects/{self.project.pk}/tasks/", {}),
             "task_detail": (f"tasks/{first_task.pk}/", {}),
             "task_submissions": (f"tasks/{first_task.pk}/submissions/", {}),
             "task_activity": (f"tasks/{first_task.pk}/activity/", {}),
-            "review_queue": ("task-reviews/", {"page_size": 100}),
+            "review_queue": ("task-reviews/", {}),
         }
         counts = {}
         for name, (path, params) in paths.items():

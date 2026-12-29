@@ -148,6 +148,16 @@ class ReadStateTests(NotificationTestCase):
 
         self.assertEqual(len(self.client.get(f"{API}?unread=true").data["results"]), 1)
 
+    def test_feed_returns_everything_unless_limited(self):
+        sent = [self.send(self.company, [self.alice])[0].pk for _ in range(12)]
+        self.act_as(self.alice, self.company)
+
+        ids = lambda query="": [row["id"] for row in self.client.get(API + query).data["results"]]
+        self.assertEqual(ids(), sent[::-1])
+        self.assertEqual(ids("?limit=10"), sent[:1:-1])
+        for bad in ("0", "x", "101"):
+            self.assertEqual(self.client.get(f"{API}?limit={bad}").status_code, 400, bad)
+
 
 class NotifyTests(NotificationTestCase):
     def test_actor_is_not_notified(self):

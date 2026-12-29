@@ -64,7 +64,7 @@ class PlatformAdminCompanyTests(APITestCase):
             status=status_value,
         )
 
-    def test_company_list_returns_paginated_results(self):
+    def test_company_list_returns_results(self):
         response = self.client.get(self.list_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -126,16 +126,15 @@ class PlatformAdminCompanyTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 1)
 
-    def test_pagination_page_size(self):
-        response = self.client.get(
-            self.list_url,
-            {"page": 1, "page_size": 1},
+    def test_company_list_returns_every_company(self):
+        Company.objects.bulk_create(
+            Company(name=f"Extra {i}") for i in range(30)
         )
+        response = self.client.get(self.list_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["count"], 2)
-        self.assertEqual(len(response.data["results"]), 1)
-        self.assertIsNotNone(response.data["next"])
+        self.assertEqual(response.data["count"], 32)
+        self.assertEqual(len(response.data["results"]), 32)
 
     def test_company_detail_returns_company(self):
         url = reverse(
