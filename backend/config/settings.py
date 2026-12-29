@@ -109,7 +109,8 @@ FRONTEND_URL = os.getenv(
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# On by default for local development. The Docker image sets this to false.
+DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
 
 ALLOWED_HOSTS = os.getenv(
     "ALLOWED_HOSTS",
@@ -200,25 +201,37 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if not DEBUG:
+    # Serves the collected admin assets. Must come right after SecurityMiddleware.
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 
+
+
+# Production trusts only the public frontend address.
+TRUSTED_FRONTEND_ORIGINS = (
+    ["http://localhost:5173", "http://127.0.0.1:5173"]
+    if DEBUG
+    else [FRONTEND_URL.rstrip("/")]
+)
 
 # CORS configuration
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CORS_ALLOWED_ORIGINS = TRUSTED_FRONTEND_ORIGINS
 
 
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CSRF_TRUSTED_ORIGINS = TRUSTED_FRONTEND_ORIGINS
 
-# Development only. Set both to True in HTTPS production.
-REFRESH_COOKIE_SECURE = False
+# Cookies are HTTPS-only in production.
+REFRESH_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+if not DEBUG:
+    # HTTPS ends at the reverse proxy, which reports the original scheme.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 REFRESH_COOKIE_HTTP_ONLY = True
 REFRESH_COOKIE_SAMESITE = "Lax"
 REFRESH_COOKIE_NAME = "pulse_refresh"
@@ -249,18 +262,20 @@ ASGI_APPLICATION = "config.asgi.application"
 CHANNEL_LAYERS = {
     "default": (
         {"BACKEND": "channels.layers.InMemoryChannelLayer"}
-        # if _RUNNING_TESTS
-        # else {
-        #     "BACKEND": "channels_redis.core.RedisChannelLayer",
-        #     "CONFIG": {
-        #         "hosts": [{
-        #             "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
-        #             # Fail fast if Redis is down: clients fall back to polling.
-        #             "socket_connect_timeout": 1,
-        #             "socket_timeout": 2,
-        #         }],
-        #     },
-        # }
+        if _RUNNING_TESTS
+        else {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [{
+                    "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
+                    # Fail fast if Redis is down: clients fall back to polling.
+                    "socket_connect_timeout": 1,
+                    # Must exceed the 5 seconds Channels waits for a message,
+                    # or idle WebSockets are dropped and reconnect in a loop.
+                    "socket_timeout": 10,
+                }],
+            },
+        }
     ),
 }
 
@@ -347,6 +362,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
