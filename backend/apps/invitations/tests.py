@@ -50,6 +50,13 @@ class InvitationServiceTests(TestCase):
         self.company = self.create_company("Company One")
         self.other_company = self.create_company("Company Two")
 
+        # Only an active member of the company may send its invitations.
+        CompanyMembership.objects.create(
+            user=self.inviter,
+            company=self.company,
+            status=CompanyMembership.Status.ACTIVE,
+        )
+
         self.company_admin_role = self.create_role(
             company=self.company,
             name="Company Admin",
@@ -777,12 +784,14 @@ class InvitationAPITests(APITestCase):
             "Other Member",
             "other-member",
         )
+        other_inviter = self.create_user("other-admin@example.com")
+        self.create_membership(other_inviter, self.other_company)
 
         invitation, _ = create_invitation(
             company=self.other_company,
             email="employee@example.com",
             role_ids=[other_role.pk],
-            invited_by=self.admin_user,
+            invited_by=other_inviter,
         )
 
         url = reverse(

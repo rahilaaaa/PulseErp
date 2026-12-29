@@ -1,3 +1,4 @@
+import DashboardAssistant from "../../assistant/DashboardAssistant";
 import PageHeader from "../../../shared/components/PageHeader";
 
 import { useEffect, useState } from "react";
@@ -151,6 +152,7 @@ function CompanyDashboard() {
 
   return (
     <section className="dashboard-page">
+      <DashboardAssistant />
       <PageHeader title="Overview" description={`Welcome back, ${user?.first_name || user?.email || "User"}. Here's an overview of your workspace.`} />
 
       {summaryCards.length > 0 && <div className="dashboard-summary-grid">

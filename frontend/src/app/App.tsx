@@ -18,6 +18,8 @@ import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 import PlatformAdminLayout from "./layouts/PlatformAdminLayout";
+import AssistantPage from "../features/assistant/AssistantPage";
+import { ASSISTANT_PATH } from "../features/assistant/useAssistant";
 import OnboardingLayout from "../features/companies/layouts/OnboardingLayout";
 
 import DashboardPage from "../features/dashboard/pages/DashboardPage";
@@ -172,6 +174,7 @@ export default function App() {
           {/* The Overview shell is available to every active company member. */}
           <Route element={<ProtectedWorkspaceRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path={ASSISTANT_PATH} element={<AssistantPage />} />
           </Route>
 
           {/* Module management */}
