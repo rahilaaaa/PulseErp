@@ -1,5 +1,5 @@
 import uuid
-
+from django.core.paginator import Paginator 
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -78,8 +78,16 @@ class ProjectListCreateView(APIView):
             project_type=request.query_params.get("type", ""),
             mine_only=request.query_params.get("mine", "").lower() == "true",
         )
+        page_number = request.query_params.get("page")
+        if page_number is None:
+            return list_response(ProjectReadSerializer(projects, many=True).data)
 
-        return list_response(ProjectReadSerializer(projects, many=True).data)
+        paginator = Paginator(projects.order_by("-created_at", "pk"), 7)
+        page = paginator.get_page(page_number)
+        return Response({
+            "count": paginator.count,
+            "results": ProjectReadSerializer(page.object_list, many=True).data,
+        })
     
     def post(self, request):
         serializer = ProjectWriteSerializer(data=request.data)

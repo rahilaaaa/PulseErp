@@ -2,7 +2,6 @@ from rest_framework.response import Response
 
 
 def list_response(rows, **extra):
-    """Every row in one response, as {"count", "results"} plus any extra keys."""
     return Response({"count": len(rows), "results": rows, **extra})
 
 
