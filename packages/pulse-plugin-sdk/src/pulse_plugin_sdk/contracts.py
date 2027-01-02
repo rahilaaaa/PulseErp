@@ -41,6 +41,30 @@ class PluginPermission:
 
 
 @dataclass(frozen=True, slots=True)
+class PluginNotificationEvent:
+    """Notification defaults and preference visibility for one plugin event."""
+
+    event_type: str
+    label: str
+    description: str
+    permission: str | None = None
+    email: bool = False
+    mandatory: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.event_type, str) or len(self.event_type) > 60 or not re.fullmatch(
+            r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", self.event_type
+        ):
+            raise ValueError("Invalid notification event type.")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Notification label cannot be empty.")
+        if not isinstance(self.description, str):
+            raise TypeError("Notification description must be a string.")
+        if not isinstance(self.email, bool) or not isinstance(self.mandatory, bool):
+            raise TypeError("Notification defaults must be boolean.")
+
+
+@dataclass(frozen=True, slots=True)
 class PluginManifest:
     """
     Metadata describing a Pulse plugin.
@@ -61,6 +85,7 @@ class PluginManifest:
 
     # Optional plugin permissions
     permissions: tuple[PluginPermission, ...] = ()
+    notification_events: tuple[PluginNotificationEvent, ...] = ()
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.key):
@@ -119,6 +144,22 @@ class PluginManifest:
             raise ValueError(
                 f"Plugin '{self.key}' declares duplicate permission codenames."
             )
+
+        if not isinstance(self.notification_events, tuple):
+            raise TypeError("Notification events must be provided as a tuple.")
+        if self.notification_events and len(self.key) > 40:
+            raise ValueError("Notification module keys cannot exceed 40 characters.")
+        event_types = set()
+        for event in self.notification_events:
+            if not isinstance(event, PluginNotificationEvent):
+                raise TypeError("Every notification must be a PluginNotificationEvent.")
+            if not event.event_type.startswith(f"{self.key}."):
+                raise ValueError(f"Notification '{event.event_type}' must belong to '{self.key}'.")
+            if event.event_type in event_types:
+                raise ValueError(f"Duplicate notification event '{event.event_type}'.")
+            if event.permission is not None and event.permission not in codenames:
+                raise ValueError(f"Undeclared notification permission '{event.permission}'.")
+            event_types.add(event.event_type)
 
 
 @runtime_checkable

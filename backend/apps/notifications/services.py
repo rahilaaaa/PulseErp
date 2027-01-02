@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.memberships.models import CompanyMembership
 
 from . import email_outbox
-from .events import EVENTS
+from .events import EVENTS, EVENT_MODULE_LABELS
 from .models import Notification, NotificationPreference
 
 
@@ -90,6 +90,7 @@ def preference_items(user, keys):
             "label": event.label,
             "description": event.description,
             "module": event.module,
+            "module_label": EVENT_MODULE_LABELS[event.module],
             "mandatory": event.mandatory,
             "in_app": True if event.mandatory or pref is None else pref.in_app,
             "email": event.email if pref is None else pref.email,
@@ -97,6 +98,7 @@ def preference_items(user, keys):
     return items
 
 
+@transaction.atomic
 def save_preferences(user, items):
     for item in items:
         event = EVENTS[item["event_type"]]

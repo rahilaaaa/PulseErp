@@ -1,5 +1,7 @@
 from pulse_plugin_sdk import PluginManifest, PluginPermission
 
+from .notification_events import NOTIFICATION_EVENTS
+
 
 _PERMISSIONS = (
     ("overview.view", "View project overview"),
@@ -61,6 +63,7 @@ class ProjectManagementPlugin:
         version="1.0.0",
         description="Company projects, tasks and work submissions",
         api_version="1.0",
+        notification_events=NOTIFICATION_EVENTS,
         django_app_config=(
             "pulse_plugin_project_management.apps.ProjectManagementConfig"
         ),
