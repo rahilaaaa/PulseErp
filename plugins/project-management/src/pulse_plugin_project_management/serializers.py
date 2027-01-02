@@ -33,6 +33,8 @@ class ProjectReadSerializer(serializers.ModelSerializer):
         return obj.created_by.get_full_name().strip() or obj.created_by.email if obj.created_by_id else None
 
 
+
+
 class ProjectWriteSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
     description = serializers.CharField(required=False, allow_blank=True, default="")

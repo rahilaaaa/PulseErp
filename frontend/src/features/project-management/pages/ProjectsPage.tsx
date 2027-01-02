@@ -16,6 +16,7 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
   const [members, setMembers] = useState<EligibleProjectMember[]>([]);
   const [policies, setPolicies] = useState<SubmissionPolicy[]>([]);
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1)
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -23,12 +24,17 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
   const [showForm, setShowForm] = useState(false);
   const canCreate = hasPermission("project_management.projects.create");
   const canAssignPolicy = hasPermission("project_management.policies.assign");
+  const [currPage, setCurrPage] = useState(0)
 
   async function refresh() {
     setLoading(true);
     setError("");
     try {
-      const result = await getProjects({ ...(search ? { search } : {}), ...(mineOnly ? { mine: "true" } : {}) });
+      const result = await getProjects({
+        page: String(currentPage),
+        ...(appliedSearch ? { search: appliedSearch } : {}),
+        ...(mineOnly ? { mine: "true" } : {}),
+      });      
       setPage(result);
     } catch {
       setError("Projects could not be loaded. Check your access and try again.");
@@ -40,7 +46,9 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
   useEffect(() => {
     let current = true;
     setLoading(true);
-    getProjects({ ...(appliedSearch ? { search: appliedSearch } : {}), ...(mineOnly ? { mine: "true" } : {}) }).then((result) => {
+    setError("")
+    getProjects({ page:String(currentPage),
+                ...(appliedSearch ? { search: appliedSearch } : {}), ...(mineOnly ? { mine: "true" } : {}) }).then((result) => {
       if (current) setPage(result);
     }).catch(() => {
       if (current) setError("Projects could not be loaded. Check your access and try again.");
@@ -48,7 +56,10 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
       if (current) setLoading(false);
     });
     return () => { current = false; };
-  }, [mineOnly, appliedSearch]);
+  }, [mineOnly, appliedSearch, currentPage]);
+
+
+  
 
   async function openForm() {
     setError("");
@@ -94,7 +105,8 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
     <PageHeader title={mineOnly ? "My Projects" : "Projects"}
       description={mineOnly ? "Projects where you are the manager or an active member." : "Plan and manage projects for this company."}
       actions={!mineOnly && canCreate ? <button className="pm-primary" onClick={() => void openForm()}>New project</button> : undefined} />
-    <form className="pm-toolbar" onSubmit={(event) => { event.preventDefault(); setAppliedSearch(search); }}>
+    <form className="pm-toolbar" onSubmit={(event) => { event.preventDefault(); setCurrentPage(1); setAppliedSearch(search); }}>
+     
       <label>Search projects<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by project name" /></label>
       <button className="pm-secondary" type="submit">Search</button>
     </form>
@@ -107,6 +119,18 @@ export default function ProjectsPage({ mineOnly = false }: Props) {
           <td>{project.due_date || "—"}</td><td>{project.member_count}</td>
         </tr>)}</tbody>
       </table>
+
+      {page.count > 7 && (
+        <div>
+          <button disabled={currentPage===1} onClick={() => setCurrentPage(currentPage - 1)}>
+            Prev
+          </button>
+
+          <button disabled={currentPage * 7 >= page.count} onClick={() => setCurrentPage(currentPage+1)}>
+              next
+          </button>
+        </div>
+      )}
     </div> : <div className="pm-empty"><h2>No projects yet</h2><p>Projects you can access will appear here.</p></div>}
     {showForm && <FormDialog title="Create project" className="pm-dialog" busy={saving} onClose={() => setShowForm(false)}>
       {error && <p className="pm-error" role="alert">{error}</p>}

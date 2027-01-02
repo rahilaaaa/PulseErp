@@ -80,6 +80,8 @@ class Project(models.Model):
         return f"{self.code} — {self.name}"
 
 
+
+
 class ProjectMember(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="members")
     membership = models.ForeignKey(
