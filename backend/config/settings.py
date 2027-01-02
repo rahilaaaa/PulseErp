@@ -1,6 +1,7 @@
 import sys
 
 import os
+from decimal import Decimal
 from pathlib import Path
 from dotenv import load_dotenv
 from datetime import timedelta
@@ -72,7 +73,31 @@ CELERY_BEAT_SCHEDULE = {
         # kick is recovered on the next run.
         "schedule": crontab(minute="*"),
     },
+    "assistant-purge-old-records": {
+        "task": "apps.assistant.tasks.purge_assistant_records",
+        "schedule": crontab(hour="3", minute="20"),
+    },
 }
+
+# Pulse assistant. On for every company; one company is switched off in the admin
+# ("Assistant company access"). Set PULSE_AI_ENABLED=false to stop it everywhere.
+def _env_list(name):
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+PULSE_AI_ENABLED = os.getenv("PULSE_AI_ENABLED", "true").lower() == "true"
+# Actions such as sending invitations. Keep off until each action is approved.
+PULSE_AI_WRITES = os.getenv("PULSE_AI_WRITES", "false").lower() == "true"
+# Tool names ("pm.my_tasks"), prefixes ("pm") or plugin keys to switch off.
+PULSE_AI_DISABLED_TOOLS = _env_list("PULSE_AI_DISABLED_TOOLS")
+# "openai" or "anthropic". Empty means no question ever leaves Pulse.
+PULSE_AI_PROVIDER = os.getenv("PULSE_AI_PROVIDER", "")
+PULSE_AI_MODEL = os.getenv("PULSE_AI_MODEL", "")
+PULSE_AI_API_KEY = os.getenv("PULSE_AI_API_KEY", "")
+# US dollars per million tokens, and per company per month.
+PULSE_AI_INPUT_PRICE = Decimal(os.getenv("PULSE_AI_INPUT_PRICE", "0.10"))
+PULSE_AI_OUTPUT_PRICE = Decimal(os.getenv("PULSE_AI_OUTPUT_PRICE", "0.50"))
+PULSE_AI_MONTHLY_BUDGET = Decimal(os.getenv("PULSE_AI_MONTHLY_BUDGET", "10"))
 
 FRONTEND_URL = os.getenv(
     "FRONTEND_URL",
@@ -84,7 +109,8 @@ FRONTEND_URL = os.getenv(
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# On by default for local development. The Docker image sets this to false.
+DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
 
 ALLOWED_HOSTS = os.getenv(
     "ALLOWED_HOSTS",
@@ -138,6 +164,7 @@ CORE_INSTALLED_APPS = [
 
     # Pulse Core applications
     "apps.common.apps.CommonConfig",
+    "apps.assistant.apps.AssistantConfig",
     "apps.accounts.apps.AccountsConfig",
     "apps.companies.apps.CompaniesConfig",
     "apps.memberships.apps.MembershipsConfig",
@@ -174,25 +201,37 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if not DEBUG:
+    # Serves the collected admin assets. Must come right after SecurityMiddleware.
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 
+
+
+# Production trusts only the public frontend address.
+TRUSTED_FRONTEND_ORIGINS = (
+    ["http://localhost:5173", "http://127.0.0.1:5173"]
+    if DEBUG
+    else [FRONTEND_URL.rstrip("/")]
+)
 
 # CORS configuration
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CORS_ALLOWED_ORIGINS = TRUSTED_FRONTEND_ORIGINS
 
 
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CSRF_TRUSTED_ORIGINS = TRUSTED_FRONTEND_ORIGINS
 
-# Development only. Set both to True in HTTPS production.
-REFRESH_COOKIE_SECURE = False
+# Cookies are HTTPS-only in production.
+REFRESH_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+if not DEBUG:
+    # HTTPS ends at the reverse proxy, which reports the original scheme.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 REFRESH_COOKIE_HTTP_ONLY = True
 REFRESH_COOKIE_SAMESITE = "Lax"
 REFRESH_COOKIE_NAME = "pulse_refresh"
@@ -223,18 +262,20 @@ ASGI_APPLICATION = "config.asgi.application"
 CHANNEL_LAYERS = {
     "default": (
         {"BACKEND": "channels.layers.InMemoryChannelLayer"}
-        # if _RUNNING_TESTS
-        # else {
-        #     "BACKEND": "channels_redis.core.RedisChannelLayer",
-        #     "CONFIG": {
-        #         "hosts": [{
-        #             "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
-        #             # Fail fast if Redis is down: clients fall back to polling.
-        #             "socket_connect_timeout": 1,
-        #             "socket_timeout": 2,
-        #         }],
-        #     },
-        # }
+        if _RUNNING_TESTS
+        else {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [{
+                    "address": os.getenv("CHANNEL_REDIS_URL", "redis://localhost:6379/1"),
+                    # Fail fast if Redis is down: clients fall back to polling.
+                    "socket_connect_timeout": 1,
+                    # Must exceed the 5 seconds Channels waits for a message,
+                    # or idle WebSockets are dropped and reconnect in a loop.
+                    "socket_timeout": 10,
+                }],
+            },
+        }
     ),
 }
 
@@ -321,6 +362,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -328,4 +370,3 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = "accounts.User"
-

@@ -14,6 +14,7 @@ class HRMSPlugin:
         django_app_config="pulse_plugin_hrms.apps.HRMSConfig",
         url_prefix="hrms",
         url_module="pulse_plugin_hrms.urls",
+        assistant_module="pulse_plugin_hrms.assistant",
         permissions=tuple(
             PluginPermission(
                 codename=codename,

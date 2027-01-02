@@ -1,0 +1,23 @@
+# Secrets and private data
+**/.env
+**/.env.*
+private_uploads
+private_backups
+backend/config/settings_pm_acceptance.py
+
+# Not needed in the images
+.git
+.github
+.vscode
+.idea
+deploy
+docs
+scripts/qa
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info
+**/staticfiles
+**/media
+**/celerybeat-schedule*

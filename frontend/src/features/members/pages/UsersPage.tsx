@@ -834,7 +834,7 @@ export default function UsersPage() {
           <div className="users-table-heading">
             <div>
               <h2>Company invitations</h2>
-              <p>Track invitations sent to prospective members.</p>
+              <p>Accepted invitations appear in Members.</p>
             </div>
 
             <button
@@ -847,9 +847,9 @@ export default function UsersPage() {
             </button>
           </div>
 
-          {invitations.length === 0 ? (
+          {pendingInvitations.length === 0 ? (
             <div className="management-empty-state">
-              No invitations found.
+              No pending invitations.
             </div>
           ) : (
             <div className="users-table-scroll" role="region" tabIndex={0} aria-label="Company invitations">
@@ -866,7 +866,7 @@ export default function UsersPage() {
                 </thead>
 
                 <tbody>
-                  {invitations.map((invitation) => (
+                  {pendingInvitations.map((invitation) => (
                     <tr key={invitation.id}>
                       <td>
                         <strong>{invitation.email}</strong>
@@ -894,8 +894,7 @@ export default function UsersPage() {
 
                       <td>
                         <div className="users-row-actions">
-                          {invitation.status === "pending" &&
-                            canInviteUsers && (
+                          {canInviteUsers && (
                               <>
                                 <button
                                   type="button"
@@ -923,7 +922,7 @@ export default function UsersPage() {
                               </>
                             )}
 
-                          {invitation.status !== "pending" && (
+                          {!canInviteUsers && (
                             <small className="users-muted">
                               No actions available
                             </small>

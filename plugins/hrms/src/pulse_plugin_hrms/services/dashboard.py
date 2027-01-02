@@ -21,7 +21,9 @@ def dashboard_leave_balances(*, company, employee, today):
     result = []
     for kind in LeaveType.objects.filter(company=company, is_active=True):
         balance = existing.get(kind.pk)
-        allocated = balance.allocated_days if balance else kind.annual_allocation
+        # As in sync_leave_balance: an unused balance follows HR's current allocation.
+        used = balance and (balance.used_days or balance.pending_days)
+        allocated = balance.allocated_days if used else kind.annual_allocation
         approved = totals.get((kind.pk, LeaveRequest.Status.APPROVED), Decimal("0"))
         pending = totals.get((kind.pk, LeaveRequest.Status.PENDING), Decimal("0"))
         result.append({"id": balance.pk if balance else None, "leave_type": kind.pk, "leave_type_name": kind.name, "leave_year": year, "allocated_days": str(allocated), "used_days": str(approved), "pending_days": str(pending), "available_days": str(allocated - approved - pending)})
